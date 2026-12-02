@@ -313,7 +313,7 @@ export const BUNDLES: readonly Bundle[] = [
     pack: "6 Jars of 100g",
     pricePkr: 2000,
     compareAtPricePkr: 2100,
-    image: "/100g-bulk-pack.png",
+    image: "/100g-bulk-pack.jpg",
     imageCandidates: ["100g-bulk-pack"],
   },
   {
@@ -325,7 +325,7 @@ export const BUNDLES: readonly Bundle[] = [
     pack: "3 Jars/Tubs of 200g",
     pricePkr: 1850,
     compareAtPricePkr: 1950,
-    image: "/200g-bulk-pack.png",
+    image: "/200g-bulk-pack.jpg",
     imageCandidates: ["200g-bulk-pack"],
   },
   {
@@ -337,7 +337,7 @@ export const BUNDLES: readonly Bundle[] = [
     pack: "2 Big Jars of 500g",
     pricePkr: 3000,
     compareAtPricePkr: 3100,
-    image: "/500g-bulk-pack.png",
+    image: "/500g-bulk-pack.jpg",
     imageCandidates: ["500g-bulk-pack"],
   },
 ];

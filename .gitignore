@@ -47,3 +47,6 @@ next-env.d.ts
 # deploy tool build logs
 *.build.log
 !.env.example
+
+# local-only originals kept aside when replacing a public asset
+.backup/
