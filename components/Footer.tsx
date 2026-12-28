@@ -10,13 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 
-import {
-  CONTACT_EMAIL,
-  CONTACT_PHONE,
-  DELIVERY_FEE_PKR,
-  formatPkr,
-  WHATSAPP_NUMBER,
-} from "@/lib/catalog";
+import { CONTACT_EMAIL, CONTACT_PHONE, WHATSAPP_NUMBER } from "@/lib/catalog";
 
 /**
  * HAFIZ NUTS | site footer.
@@ -291,7 +285,7 @@ export default function Footer() {
           <ul className="flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-gray-400 md:w-auto md:justify-end">
             <li className="flex items-center gap-1.5">
               <Truck className="h-3.5 w-3.5 text-[#C59B27]" aria-hidden />
-              Delivery all over Pakistan · {formatPkr(DELIVERY_FEE_PKR)}
+              Free Delivery all over Pakistan
             </li>
             <li className="flex items-center gap-1.5">
               <Wallet className="h-3.5 w-3.5 text-[#C59B27]" aria-hidden />

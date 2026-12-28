@@ -9,7 +9,7 @@ import {
   ProductPriceList,
 } from "@/components/PolicyContent";
 import PolicyPage from "@/components/PolicyPage";
-import { DELIVERY_FEE_PKR, EASYPAISA_ACCOUNT, formatPkr } from "@/lib/catalog";
+import { EASYPAISA_ACCOUNT } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
 
 /**
@@ -172,10 +172,9 @@ export default function TermsPage() {
                     destination being serviceable by the selected courier.
                   </p>
                   <p>
-                    The standard delivery fee is{" "}
-                    <strong>{formatPkr(DELIVERY_FEE_PKR)} per order</strong>,
-                    unless a clearly disclosed offer or written order-specific
-                    arrangement states otherwise.
+                    Delivery is <strong>free, all over Pakistan</strong>, on
+                    every order, unless a clearly disclosed offer or written
+                    order-specific arrangement states otherwise.
                   </p>
                   <p>
                     The current estimated delivery period is{" "}

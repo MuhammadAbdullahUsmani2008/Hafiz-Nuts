@@ -90,18 +90,26 @@ export const PLACEHOLDER_IMAGE = "/logo.png";
  * Canonical WhatsApp order line. The same number the contact section dials, in
  * international form without the `+`, which is what `wa.me` expects.
  */
-export const WHATSAPP_NUMBER = "923047677019";
+export const WHATSAPP_NUMBER = "923001801416";
 
 /** The same number in the local form shown to customers. */
-export const CONTACT_PHONE = "03047677019";
+export const CONTACT_PHONE = "03001801416";
 
 export const CONTACT_EMAIL = "info@hafiznuts.com";
 
 /**
- * Flat delivery charge per order, added at checkout. The Shipping & Delivery
- * Policy and Terms quote this figure, so they read it from here too.
+ * Flat delivery charge per order, added at checkout. Zero means delivery is
+ * free - `formatDeliveryFee` is what every page should display it through,
+ * since `formatPkr(0)` alone would print the confusing "PKR 0" rather than
+ * "Free". The Shipping & Delivery Policy and Terms quote this figure, so they
+ * read it from here too.
  */
-export const DELIVERY_FEE_PKR = 300;
+export const DELIVERY_FEE_PKR = 0;
+
+/** Delivery fee as customer-facing text - "Free" at zero, else `formatPkr`. */
+export function formatDeliveryFee(amount: number): string {
+  return amount === 0 ? "Free" : formatPkr(amount);
+}
 
 /**
  * EasyPaisa receiving account. Shown at checkout when that method is picked
@@ -186,7 +194,7 @@ export const PRODUCTS: readonly Product[] = [
     name: "500g Jar",
     slug: "honey-nut-mix-500g",
     size: "500g",
-    pricePkr: 1550,
+    pricePkr: 1750,
     image: "/500g.jpg",
     imageCandidates: ["500g-jar", "500g"],
     description:

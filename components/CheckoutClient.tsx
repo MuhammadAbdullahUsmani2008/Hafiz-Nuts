@@ -17,6 +17,7 @@ import { useCart } from "@/hooks/useCart";
 import {
   DELIVERY_FEE_PKR,
   EASYPAISA_ACCOUNT,
+  formatDeliveryFee,
   formatPkr,
   WHATSAPP_NUMBER,
 } from "@/lib/catalog";
@@ -198,7 +199,7 @@ function buildOrderMessage(input: {
     ),
     "",
     `• Subtotal: ${formatPkr(input.subtotalPkr)}`,
-    `• Delivery: ${formatPkr(input.deliveryFeePkr)}`,
+    `• Delivery: ${formatDeliveryFee(input.deliveryFeePkr)}`,
     `*Total Amount:* ${formatPkr(input.subtotalPkr + input.deliveryFeePkr)}`,
   );
 
@@ -916,8 +917,8 @@ export default function CheckoutClient() {
 
               <div className="flex items-baseline justify-between gap-4">
                 <span className="text-[#5C4333]">Delivery Charge</span>
-                <span className="font-semibold text-[#2A170D]">
-                  {formatPkr(DELIVERY_FEE_PKR)}
+                <span className="font-semibold text-[#1B4332]">
+                  {formatDeliveryFee(DELIVERY_FEE_PKR)}
                 </span>
               </div>
 
@@ -931,8 +932,8 @@ export default function CheckoutClient() {
               </div>
 
               <p className="text-[11px] text-[#8C5228]">
-                Flat delivery fee per order, all over Pakistan. Estimated
-                delivery 5–7 business days.{" "}
+                Free delivery, all over Pakistan. Estimated delivery 5–7
+                business days.{" "}
                 {paymentMethod === "cod"
                   ? "Payable in cash on delivery."
                   : "Transfer to the EasyPaisa account, then send the receipt on WhatsApp."}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ContactBlock, ContactList } from "@/components/PolicyContent";
 import PolicyPage from "@/components/PolicyPage";
-import { CONTACT_EMAIL, CONTACT_PHONE, DELIVERY_FEE_PKR, formatPkr } from "@/lib/catalog";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
 
 /**
@@ -22,7 +22,8 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Shipping & Returns",
-  description: `Nationwide delivery across Pakistan in an estimated 5–7 business days for a flat ${formatPkr(DELIVERY_FEE_PKR)} per order, plus how we handle damaged, missing or incorrect items, refunds and replacements.`,
+  description:
+    "Free nationwide delivery across Pakistan in an estimated 5–7 business days, plus how we handle damaged, missing or incorrect items, refunds and replacements.",
   path: "/shipping-returns",
 });
 
@@ -56,14 +57,13 @@ export default function ShippingReturnsPage() {
               body: (
                 <>
                   <p>
-                    Our standard delivery fee is{" "}
-                    <strong>{formatPkr(DELIVERY_FEE_PKR)} per order</strong>.
+                    Delivery is <strong>free, all over Pakistan</strong>, on
+                    every order.
                   </p>
                   <p>
-                    The delivery fee and total amount payable are shown at
-                    checkout and confirmed before your order is accepted. Any
-                    future promotion or exception will be subject to its clearly
-                    disclosed terms.
+                    The total amount payable is shown at checkout and confirmed
+                    before your order is accepted. Any future change to this
+                    policy will be subject to its clearly disclosed terms.
                   </p>
                 </>
               ),
