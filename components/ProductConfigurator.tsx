@@ -22,6 +22,7 @@ import {
   PRODUCT_LINES,
   type Product,
 } from "@/lib/catalog";
+import { pushEcommerceEvent } from "@/lib/gtm";
 import { trackTikTokEvent } from "@/lib/tiktokPixel";
 
 /**
@@ -69,15 +70,21 @@ export default function ProductConfigurator({
   /* Display name and /products anchor of this pack's line (mix or honey). */
   const line = PRODUCT_LINES[product.line];
   const { addItem, openCart, closeCart } = useCart();
-  const [quantity, setQuantity] = useState(1);
 
-  /** Keeps the stepper inside a sane range; empty input falls back to 1. */
+  /*
+   * The stepper is text, not the clamped number, while it is being typed.
+   * A controlled `<input type="number">` that clamped on every keystroke
+   * would, the moment someone cleared the field to retype it, immediately
+   * redraw the value as "1" before the next digit lands - so typing "5" to
+   * replace "1" actually appends onto it and produces "15". Clamping only on
+   * blur (and on the +/- buttons, which always pass a whole number) lets an
+   * in-progress edit sit empty or partial without being corrected mid-keystroke.
+   */
+  const [quantityText, setQuantityText] = useState("1");
+  const quantity = Math.min(99, Math.max(1, Math.trunc(Number(quantityText)) || 1));
+
   const setClampedQuantity = (next: number) => {
-    if (Number.isNaN(next)) {
-      setQuantity(1);
-      return;
-    }
-    setQuantity(Math.min(99, Math.max(1, Math.trunc(next))));
+    setQuantityText(String(Number.isNaN(next) ? 1 : Math.min(99, Math.max(1, Math.trunc(next)))));
   };
 
   /*
@@ -104,6 +111,11 @@ export default function ProductConfigurator({
       value: product.pricePkr,
       currency: "PKR",
     });
+    pushEcommerceEvent("view_item", {
+      currency: "PKR",
+      value: product.pricePkr,
+      items: [{ item_id: product.id, item_name: product.name, price: product.pricePkr }],
+    });
   }, [product.id, product.name, product.pricePkr]);
 
   /* Adds the configured quantity and opens the drawer. */
@@ -116,6 +128,13 @@ export default function ProductConfigurator({
       value: product.pricePkr * quantity,
       currency: "PKR",
     });
+    pushEcommerceEvent("add_to_cart", {
+      currency: "PKR",
+      value: product.pricePkr * quantity,
+      items: [
+        { item_id: product.id, item_name: product.name, price: product.pricePkr, quantity },
+      ],
+    });
   };
 
   /* Adds, closes the drawer the add just opened, and goes straight to checkout. */
@@ -127,6 +146,13 @@ export default function ProductConfigurator({
       ],
       value: product.pricePkr * quantity,
       currency: "PKR",
+    });
+    pushEcommerceEvent("add_to_cart", {
+      currency: "PKR",
+      value: product.pricePkr * quantity,
+      items: [
+        { item_id: product.id, item_name: product.name, price: product.pricePkr, quantity },
+      ],
     });
     closeCart();
     router.push("/checkout");
@@ -307,8 +333,13 @@ export default function ProductConfigurator({
               inputMode="numeric"
               min={1}
               max={99}
-              value={quantity}
-              onChange={(event) => setClampedQuantity(Number(event.target.value))}
+              value={quantityText}
+              onChange={(event) => {
+                const raw = event.target.value;
+                /* Free digits, or empty while retyping; clamped on blur. */
+                if (raw === "" || /^\d{1,2}$/.test(raw)) setQuantityText(raw);
+              }}
+              onBlur={() => setClampedQuantity(Number(quantityText))}
               aria-label="Quantity"
               className="w-14 border-x border-[#E8DFC8] bg-transparent py-2 text-center text-sm font-semibold text-[#2A170D] focus:outline-none"
             />

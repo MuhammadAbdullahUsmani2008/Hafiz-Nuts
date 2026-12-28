@@ -20,6 +20,7 @@ import {
   formatPkr,
   WHATSAPP_NUMBER,
 } from "@/lib/catalog";
+import { pushEcommerceEvent } from "@/lib/gtm";
 import { trackTikTokEvent } from "@/lib/tiktokPixel";
 
 /**
@@ -53,6 +54,7 @@ import { trackTikTokEvent } from "@/lib/tiktokPixel";
  */
 
 const CITIES = [
+  "Rahim Yar Khan",
   "Lahore",
   "Karachi",
   "Islamabad",
@@ -107,7 +109,9 @@ const EASYPAISA = {
     "Please complete the transfer to the EasyPaisa account above and attach a screenshot of your payment receipt in WhatsApp after confirming your order.",
 } as const;
 
-type FormErrors = Partial<Record<"name" | "phone" | "address" | "city", string>>;
+type FormErrors = Partial<
+  Record<"name" | "phone" | "address" | "city" | "cityOther", string>
+>;
 
 /**
  * Accepts the two forms a Pakistani customer is likely to type: `03XX XXXXXXX`
@@ -249,6 +253,16 @@ export default function CheckoutClient() {
       value: subtotalPkr + DELIVERY_FEE_PKR,
       currency: "PKR",
     });
+    pushEcommerceEvent("begin_checkout", {
+      currency: "PKR",
+      value: subtotalPkr + DELIVERY_FEE_PKR,
+      items: items.map((item) => ({
+        item_id: item.id,
+        item_name: item.name,
+        price: item.pricePkr,
+        quantity: item.quantity,
+      })),
+    });
   }, [items, subtotalPkr]);
 
   const [form, setForm] = useState({
@@ -256,8 +270,20 @@ export default function CheckoutClient() {
     phone: "",
     address: "",
     city: "" as (typeof CITIES)[number] | "",
+    /** Free-text city name, used only when `city` is "Other". */
+    cityOther: "",
     notes: "",
   });
+
+  /** The city that actually goes into the message and the sheet. */
+  const effectiveCity = (current: typeof form) =>
+    current.city === "Other" ? current.cityOther.trim() : current.city;
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const addressRef = useRef<HTMLTextAreaElement>(null);
+  const cityRef = useRef<HTMLSelectElement>(null);
+  const cityOtherRef = useRef<HTMLInputElement>(null);
   /* COD first - it needs no advance action from the customer. */
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [errors, setErrors] = useState<FormErrors>({});
@@ -304,6 +330,8 @@ export default function CheckoutClient() {
     if (!current.address.trim())
       next.address = "Please enter your complete delivery address.";
     if (!current.city) next.city = "Please select your city.";
+    else if (current.city === "Other" && !current.cityOther.trim())
+      next.cityOther = "Please enter your city's name.";
 
     return next;
   }
@@ -314,13 +342,31 @@ export default function CheckoutClient() {
 
     const found = validate(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      /*
+       * Jump to the first problem field rather than leaving the customer to
+       * find it - the error text can sit well below the fold on a phone,
+       * under a payment-method card, making the tap look like it did nothing.
+       */
+      (
+        found.name
+          ? nameRef
+          : found.phone
+            ? phoneRef
+            : found.address
+              ? addressRef
+              : found.cityOther
+                ? cityOtherRef
+                : cityRef
+      ).current?.focus();
+      return;
+    }
 
     const message = buildOrderMessage({
       name: form.name.trim(),
       phone: form.phone.trim(),
       address: form.address.trim(),
-      city: form.city,
+      city: effectiveCity(form),
       notes: form.notes,
       paymentMethod,
       items,
@@ -347,6 +393,22 @@ export default function CheckoutClient() {
       value: totalPkr,
       currency: "PKR",
     });
+    /*
+     * GA4 has no "handed off to WhatsApp" event of its own, and this is not a
+     * confirmed sale - there is no payment gateway, and the brand still has
+     * to confirm the order in the chat. `generate_lead` is the closest
+     * standard event for "a qualified order request was submitted".
+     */
+    pushEcommerceEvent("generate_lead", {
+      currency: "PKR",
+      value: totalPkr,
+      items: items.map((item) => ({
+        item_id: item.id,
+        item_name: item.name,
+        price: item.pricePkr,
+        quantity: item.quantity,
+      })),
+    });
 
     /*
      * Order of operations matters. `window.open` must run synchronously here
@@ -369,10 +431,18 @@ export default function CheckoutClient() {
         name: form.name,
         phone: form.phone,
         address: form.address,
-        city: form.city,
+        city: effectiveCity(form),
         notes: form.notes,
         paymentMethod,
-        items: items.map(({ name, size, quantity, pricePkr }) => ({
+        /*
+         * `id` lets the API re-price every line from the catalog instead of
+         * trusting whatever `pricePkr` this browser happens to hold - the
+         * cart already re-prices itself from the catalog on every load, but
+         * this is the one value that reaches the brand's own record, so it
+         * must never take a client-supplied price on faith.
+         */
+        items: items.map(({ id, name, size, quantity, pricePkr }) => ({
+          id,
           name,
           size,
           quantity,
@@ -537,6 +607,7 @@ export default function CheckoutClient() {
                   Full Name<span aria-hidden className="text-[#7A451F]">*</span>
                 </label>
                 <input
+                  ref={nameRef}
                   id="checkout-name"
                   name="name"
                   type="text"
@@ -568,6 +639,7 @@ export default function CheckoutClient() {
                   <span aria-hidden className="text-[#7A451F]">*</span>
                 </label>
                 <input
+                  ref={phoneRef}
                   id="checkout-phone"
                   name="phone"
                   type="tel"
@@ -599,6 +671,7 @@ export default function CheckoutClient() {
                   <span aria-hidden className="text-[#7A451F]">*</span>
                 </label>
                 <textarea
+                  ref={addressRef}
                   id="checkout-address"
                   name="address"
                   required
@@ -628,6 +701,7 @@ export default function CheckoutClient() {
                   City<span aria-hidden className="text-[#7A451F]">*</span>
                 </label>
                 <select
+                  ref={cityRef}
                   id="checkout-city"
                   name="city"
                   required
@@ -654,6 +728,39 @@ export default function CheckoutClient() {
                   >
                     {errors.city}
                   </p>
+                ) : null}
+
+                {/* Only "Other" needs a name typed in - every listed city is unambiguous on its own. */}
+                {form.city === "Other" ? (
+                  <div className="mt-2">
+                    <label className="sr-only" htmlFor="checkout-city-other">
+                      Your city&rsquo;s name
+                    </label>
+                    <input
+                      ref={cityOtherRef}
+                      id="checkout-city-other"
+                      name="cityOther"
+                      type="text"
+                      required
+                      placeholder="Enter your city's name"
+                      value={form.cityOther}
+                      onChange={(event) => setField("cityOther", event.target.value)}
+                      aria-invalid={Boolean(errors.cityOther)}
+                      aria-describedby={
+                        errors.cityOther ? "checkout-city-other-error" : undefined
+                      }
+                      className={FIELD}
+                    />
+                    {errors.cityOther ? (
+                      <p
+                        id="checkout-city-other-error"
+                        role="alert"
+                        className="mt-1 text-[11px] font-medium text-[#B42318]"
+                      >
+                        {errors.cityOther}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
 

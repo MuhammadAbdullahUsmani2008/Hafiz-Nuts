@@ -342,6 +342,43 @@ export const BUNDLES: readonly Bundle[] = [
   },
 ];
 
+/** What a cart line needs about its item, looked up by the catalog `id`. */
+type CatalogEntry = {
+  name: string;
+  size: string;
+  pricePkr: number;
+  image: string;
+};
+
+const CATALOG_BY_ID: ReadonlyMap<string, CatalogEntry> = new Map([
+  ...PRODUCTS.map((product): [string, CatalogEntry] => [
+    product.id,
+    { name: product.name, size: product.size, pricePkr: product.pricePkr, image: product.image },
+  ]),
+  ...BUNDLES.map((bundle): [string, CatalogEntry] => [
+    bundle.id,
+    {
+      name: bundle.title,
+      size: `${bundle.unitCount} × ${bundle.unitSize}`,
+      pricePkr: bundle.pricePkr,
+      image: bundle.image,
+    },
+  ]),
+]);
+
+/**
+ * Looks up a cart line's canonical name, size, price and image by `id`.
+ *
+ * The cart persists to `localStorage`, which can outlive a catalog change
+ * (a price update, a renamed image file, a discontinued pack) or simply be
+ * edited by hand in devtools. Anything that reads a stored cart - rehydrating
+ * on load, or re-pricing an order before it is saved - should go through
+ * this rather than trust the stored name/size/price/image directly.
+ */
+export function catalogEntry(id: string): CatalogEntry | undefined {
+  return CATALOG_BY_ID.get(id);
+}
+
 /**
  * Formats a rupee amount exactly as the site has always displayed it
  * (`PKR 1,550`).

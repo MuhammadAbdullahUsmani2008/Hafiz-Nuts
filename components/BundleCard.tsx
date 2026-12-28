@@ -5,6 +5,7 @@ import { Package, Tag } from "lucide-react";
 
 import { useCart } from "@/hooks/useCart";
 import { formatPkr, type Bundle } from "@/lib/catalog";
+import { pushEcommerceEvent } from "@/lib/gtm";
 import { trackTikTokEvent } from "@/lib/tiktokPixel";
 
 /**
@@ -47,6 +48,11 @@ export default function BundleCard({
       ],
       value: bundle.pricePkr,
       currency: "PKR",
+    });
+    pushEcommerceEvent("add_to_cart", {
+      currency: "PKR",
+      value: bundle.pricePkr,
+      items: [{ item_id: bundle.id, item_name: bundle.title, price: bundle.pricePkr, quantity: 1 }],
     });
   };
 

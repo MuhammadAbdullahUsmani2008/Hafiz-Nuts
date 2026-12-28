@@ -11,6 +11,17 @@
  *           website only passes a small result through.
  *
  * Both reject any request that does not carry the SECRET.
+ *
+ * ## Updating this file on an already-live sheet
+ *
+ * Re-pasting the whole file overwrites SECRET below with the placeholder,
+ * which would silently break order logging (the checkout ignores a failed
+ * save on purpose) and the admin page. Before replacing the script, copy the
+ * current SECRET value out, paste this file in, then put that value straight
+ * back on the line below. Deploy -> Manage deployments -> edit (pencil) icon
+ * -> New version keeps the existing deployment's URL, so neither
+ * ORDERS_SCRIPT_URL nor ORDERS_SECRET on Cloudflare need to change. Open the
+ * admin page afterwards to confirm it still loads.
  */
 
 // Must be identical to the ORDERS_SECRET secret set on Cloudflare.
@@ -23,6 +34,14 @@ var HEADERS = [
   "Items", "Total (PKR)", "Payment", "Notes", "Status",
 ];
 var STATUSES = ["New", "Confirmed", "Shipped", "Delivered", "Cancelled"];
+
+// A hand-edited or corrupted Date cell must not take the whole dashboard down
+// with it - every date read from the sheet goes through this instead of a
+// bare `new Date(...)`.
+function safeDate_(value, fallback) {
+  var date = value instanceof Date ? value : new Date(value);
+  return isNaN(date.getTime()) ? fallback : date;
+}
 var FINISHED_LIMIT = 10; // Delivered and Cancelled orders shown on the admin page
 var LIMITS = { Delivered: FINISHED_LIMIT, Cancelled: FINISHED_LIMIT }; // others: no limit
 
@@ -49,6 +68,23 @@ function text_(value, max) {
   return String(value == null ? "" : value).slice(0, max);
 }
 
+// Highest existing "HN-####" number already in the sheet, or 0 if none. Used
+// only to seed the counter below the first time it runs, never on every
+// order - reading every row on every order would get slower as the sheet
+// grows, and the whole point of the persistent counter is not needing to.
+function highestExistingOrderNumber_(sheet) {
+  var last = sheet.getLastRow();
+  if (last <= 1) return 0;
+
+  var numbers = sheet.getRange(2, 2, last - 1, 1).getValues();
+  var highest = 0;
+  for (var i = 0; i < numbers.length; i++) {
+    var match = /^HN-(\d+)$/.exec(String(numbers[i][0]));
+    if (match) highest = Math.max(highest, Number(match[1]));
+  }
+  return highest;
+}
+
 // Order numbers must never repeat, even if a row is later deleted (e.g. to
 // remove a test order). A number derived from the sheet's current row count
 // would be reused the moment the row count drops back to an old value, so the
@@ -57,11 +93,17 @@ function text_(value, max) {
 function nextOrderNumber_(sheet) {
   var props = PropertiesService.getScriptProperties();
   var stored = props.getProperty("ORDER_SEQ");
-  // First run after adding this counter: continue from however many orders
-  // already exist, so a past order's number is never reissued to a new one.
-  var seq = (stored === null ? sheet.getLastRow() - 1 : Number(stored)) + 1;
+  // First run after adding this counter: seed from the highest number
+  // already in the sheet (not just the row count, which rows already
+  // deleted before this ran would undercount), so no past order's number is
+  // ever reissued to a new one.
+  var seq = (stored === null ? highestExistingOrderNumber_(sheet) : Number(stored)) + 1;
   props.setProperty("ORDER_SEQ", String(seq));
-  return "HN-" + ("0000" + seq).slice(-4);
+  // Zero-padded to 4 digits up to HN-9999, then as many digits as it takes -
+  // slice(-4) would instead truncate HN-10000 down to HN-0000, re-colliding
+  // with the very first order.
+  var digits = String(seq);
+  return "HN-" + ("0000" + digits).slice(-Math.max(4, digits.length));
 }
 
 // ---- Website -> sheet: save one order -------------------------------------
@@ -143,7 +185,7 @@ function doGet(e) {
     var revenue = { allTime: 0, thisMonth: 0 };
 
     rows.forEach(function (r) {
-      var date = r[0] instanceof Date ? r[0] : new Date(r[0]);
+      var date = safeDate_(r[0], now);
       var status = String(r[10] || "New");
       var total = Number(r[7]) || 0;
       var day = Utilities.formatDate(date, TZ, "yyyy-MM-dd");
@@ -173,7 +215,7 @@ function doGet(e) {
       if (!bucket) continue; // unknown status text: ignore
       var limit = LIMITS[status];
       if (limit && bucket.length >= limit) continue;
-      var date = r[0] instanceof Date ? r[0] : new Date(r[0]);
+      var date = safeDate_(r[0], new Date());
       var order = {
         date: date.toISOString(),
         orderNo: String(r[1]),

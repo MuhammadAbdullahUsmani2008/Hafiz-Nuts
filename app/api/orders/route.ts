@@ -1,4 +1,4 @@
-import { DELIVERY_FEE_PKR } from "@/lib/catalog";
+import { catalogEntry, DELIVERY_FEE_PKR } from "@/lib/catalog";
 import { ordersConfigured, saveOrder } from "@/lib/orders";
 
 /**
@@ -8,9 +8,13 @@ import { ordersConfigured, saveOrder } from "@/lib/orders";
  * slow or failing sheet can never stop a customer from ordering. It does one
  * validation pass and one `fetch` to Google, nothing else.
  *
- * Totals are recomputed here from the line items rather than trusted from the
- * browser, and every text field is length-capped, so the sheet cannot be
- * flooded with huge payloads.
+ * Every line's price comes from `catalogEntry(id)`, never from the request
+ * body: the WhatsApp message is built client-side from the cart, so a
+ * tampered `pricePkr` there would otherwise reach this sheet unquestioned -
+ * the one place meant to be the brand's trustworthy record to check that
+ * message against. A line whose `id` is missing or unrecognised is dropped
+ * rather than priced from whatever the client sent. Every text field is also
+ * length-capped, so the sheet cannot be flooded with huge payloads.
  */
 
 const MAX_BODY_BYTES = 10_000;
@@ -61,15 +65,12 @@ export async function POST(request: Request) {
   let subtotal = 0;
   for (const item of rawItems) {
     const entry = item as Record<string, unknown>;
+    const catalog = typeof entry.id === "string" ? catalogEntry(entry.id) : undefined;
     const quantity = Math.floor(Number(entry.quantity));
-    const price = Math.floor(Number(entry.pricePkr));
-    if (!(quantity >= 1 && quantity <= 99) || !(price >= 0 && price <= 1_000_000)) {
-      continue;
-    }
-    subtotal += quantity * price;
-    lines.push(
-      `${quantity} x ${clean(entry.name, 80)} (${clean(entry.size, 30)})`,
-    );
+    if (!catalog || !(quantity >= 1 && quantity <= 99)) continue;
+
+    subtotal += quantity * catalog.pricePkr;
+    lines.push(`${quantity} x ${catalog.name} (${catalog.size})`);
   }
 
   if (!name || !phone || !address || !city || !payment || lines.length === 0) {

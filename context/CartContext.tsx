@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { catalogEntry } from "@/lib/catalog";
+
 /**
  * HAFIZ NUTS - cart state.
  *
@@ -77,6 +79,14 @@ export type CartContextValue = {
 
 const STORAGE_KEY = "hafiz_nuts_cart";
 
+/** A cart line's quantity must always be a whole number in this range. */
+const MIN_QUANTITY = 1;
+const MAX_QUANTITY = 99;
+
+function clampQuantity(quantity: number): number {
+  return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(quantity)));
+}
+
 /** Stable server-side snapshot - identical to a fresh, empty cart. */
 const EMPTY_ITEMS: readonly CartItem[] = [];
 
@@ -108,14 +118,38 @@ function isCartItem(value: unknown): value is CartItem {
   );
 }
 
+/**
+ * Re-prices and re-labels a stored line from the current catalog, by `id`.
+ *
+ * `localStorage` can hold a cart from before a price change, a renamed
+ * product image, or a discontinued pack - and `pricePkr`/`image` can also
+ * simply be edited by hand in devtools. Trusting any of that would show (and
+ * eventually order) stale or manipulated values, so every read replaces
+ * name, size, price and image with the catalog's current ones and drops any
+ * line whose `id` no longer exists. Only `quantity` - which the catalog
+ * knows nothing about - survives from storage, clamped to a sane range.
+ */
+function resolveStoredItem(item: CartItem): CartItem | null {
+  const entry = catalogEntry(item.id);
+  if (!entry) return null;
+
+  return { id: item.id, ...entry, quantity: clampQuantity(item.quantity) };
+}
+
 function readStoredItems(): readonly CartItem[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY_ITEMS;
 
     const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return EMPTY_ITEMS;
 
-    return Array.isArray(parsed) ? parsed.filter(isCartItem) : EMPTY_ITEMS;
+    const resolved = parsed
+      .filter(isCartItem)
+      .map(resolveStoredItem)
+      .filter((item): item is CartItem => item !== null);
+
+    return resolved.length > 0 ? resolved : EMPTY_ITEMS;
   } catch {
     /* Unreadable or corrupt storage - start from an empty cart. */
     return EMPTY_ITEMS;
@@ -188,14 +222,14 @@ function addItem(item: Omit<CartItem, "quantity">, quantity = 1) {
     commit(
       items.map((entry) =>
         entry.id === item.id
-          ? { ...entry, quantity: entry.quantity + quantity }
+          ? { ...entry, quantity: clampQuantity(entry.quantity + quantity) }
           : entry,
       ),
     );
     return;
   }
 
-  commit([...items, { ...item, quantity }]);
+  commit([...items, { ...item, quantity: clampQuantity(quantity) }]);
 }
 
 function removeItem(id: string) {
@@ -210,7 +244,9 @@ function updateQuantity(id: string, quantity: number) {
   }
 
   commit(
-    items.map((entry) => (entry.id === id ? { ...entry, quantity } : entry)),
+    items.map((entry) =>
+      entry.id === id ? { ...entry, quantity: clampQuantity(quantity) } : entry,
+    ),
   );
 }
 
