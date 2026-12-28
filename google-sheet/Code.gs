@@ -49,6 +49,21 @@ function text_(value, max) {
   return String(value == null ? "" : value).slice(0, max);
 }
 
+// Order numbers must never repeat, even if a row is later deleted (e.g. to
+// remove a test order). A number derived from the sheet's current row count
+// would be reused the moment the row count drops back to an old value, so the
+// sequence instead lives in Script Properties - storage that survives row
+// edits and deletions because it isn't part of the sheet at all.
+function nextOrderNumber_(sheet) {
+  var props = PropertiesService.getScriptProperties();
+  var stored = props.getProperty("ORDER_SEQ");
+  // First run after adding this counter: continue from however many orders
+  // already exist, so a past order's number is never reissued to a new one.
+  var seq = (stored === null ? sheet.getLastRow() - 1 : Number(stored)) + 1;
+  props.setProperty("ORDER_SEQ", String(seq));
+  return "HN-" + ("0000" + seq).slice(-4);
+}
+
 // ---- Website -> sheet: save one order -------------------------------------
 function doPost(e) {
   try {
@@ -74,7 +89,7 @@ function doPost(e) {
         return json_({ ok: false, error: "order not found" });
       }
 
-      var orderNo = "HN-" + ("0000" + sheet.getLastRow()).slice(-4); // header row = 1
+      var orderNo = nextOrderNumber_(sheet);
       var row = sheet.getLastRow() + 1;
 
       // Plain-text cells keep "0300..." phone numbers intact and stop any

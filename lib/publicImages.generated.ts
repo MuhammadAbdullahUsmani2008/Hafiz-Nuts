@@ -12,8 +12,6 @@ export const PUBLIC_IMAGES: ReadonlySet<string> = new Set([
   "500g-bulk-pack.jpg",
   "500g.jpg",
   "health-benifits-bg.jpg",
-  "health-benifits-left-side graphics.jpg",
-  "health-benifits-right-side graphics-leaf.jpg",
   "hero-bg.jpg",
   "honey/100g.jpg",
   "honey/1kg.jpg",
