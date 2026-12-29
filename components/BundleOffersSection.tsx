@@ -44,13 +44,12 @@ export default function BundleOffersSection() {
         </p>
       </div>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-4 sm:gap-6 sm:px-6 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3 px-4 sm:grid-cols-3 sm:gap-6 sm:px-6">
         {BUNDLES.map((bundle) => (
           <BundleCard
             key={bundle.id}
             bundle={bundle}
             image={resolvePublicImage(bundle.imageCandidates)}
-            compactMobile
           />
         ))}
       </div>
