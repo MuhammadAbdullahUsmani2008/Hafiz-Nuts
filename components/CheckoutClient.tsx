@@ -22,6 +22,7 @@ import {
   WHATSAPP_NUMBER,
 } from "@/lib/catalog";
 import { pushEcommerceEvent } from "@/lib/gtm";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import { trackTikTokEvent } from "@/lib/tiktokPixel";
 
 /**
@@ -254,6 +255,18 @@ export default function CheckoutClient() {
       value: subtotalPkr + DELIVERY_FEE_PKR,
       currency: "PKR",
     });
+    trackMetaEvent("InitiateCheckout", {
+      content_ids: items.map((item) => item.id),
+      content_type: "product",
+      contents: items.map((item) => ({
+        id: item.id,
+        quantity: item.quantity,
+        item_price: item.pricePkr,
+      })),
+      num_items: items.reduce((sum, item) => sum + item.quantity, 0),
+      value: subtotalPkr + DELIVERY_FEE_PKR,
+      currency: "PKR",
+    });
     pushEcommerceEvent("begin_checkout", {
       currency: "PKR",
       value: subtotalPkr + DELIVERY_FEE_PKR,
@@ -391,6 +404,18 @@ export default function CheckoutClient() {
         content_name: item.name,
         quantity: item.quantity,
       })),
+      value: totalPkr,
+      currency: "PKR",
+    });
+    /*
+     * Meta has no dedicated "handed off to WhatsApp" event either. "Contact"
+     * is its standard event for exactly this - a conversion-intent action
+     * that is not yet a confirmed sale - and mirrors what's sent to TikTok.
+     */
+    trackMetaEvent("Contact", {
+      content_ids: items.map((item) => item.id),
+      content_type: "product",
+      contents: items.map((item) => ({ id: item.id, quantity: item.quantity })),
       value: totalPkr,
       currency: "PKR",
     });

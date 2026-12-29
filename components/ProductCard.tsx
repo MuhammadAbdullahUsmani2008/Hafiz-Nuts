@@ -11,6 +11,7 @@ import {
   PRODUCT_LINES,
   type Product,
 } from "@/lib/catalog";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import { trackTikTokEvent } from "@/lib/tiktokPixel";
 
 /**
@@ -49,6 +50,14 @@ export default function ProductCard({
       contents: [
         { content_id: product.id, content_name: product.name, quantity: 1, price: product.pricePkr },
       ],
+      value: product.pricePkr,
+      currency: "PKR",
+    });
+    trackMetaEvent("AddToCart", {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      contents: [{ id: product.id, quantity: 1, item_price: product.pricePkr }],
       value: product.pricePkr,
       currency: "PKR",
     });

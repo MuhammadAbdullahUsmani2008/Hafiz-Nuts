@@ -6,6 +6,7 @@ import GoogleTagManager, {
   GoogleTagManagerNoscript,
 } from "@/components/GoogleTagManager";
 import Header from "@/components/Header";
+import MetaPixel from "@/components/MetaPixel";
 import TikTokPixel from "@/components/TikTokPixel";
 import { CartProvider } from "@/context/CartContext";
 import { SITE_URL } from "@/lib/catalog";
@@ -120,6 +121,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </CartProvider>
         {/* TikTok Pixel - disabled unless NEXT_PUBLIC_TIKTOK_PIXEL_ID is set. */}
         <TikTokPixel />
+        {/* Meta Pixel - disabled unless NEXT_PUBLIC_META_PIXEL_ID is set. */}
+        <MetaPixel />
       </body>
     </html>
   );

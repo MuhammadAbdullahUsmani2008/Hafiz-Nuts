@@ -6,6 +6,7 @@ import { Package, Tag } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { formatPkr, type Bundle } from "@/lib/catalog";
 import { pushEcommerceEvent } from "@/lib/gtm";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import { trackTikTokEvent } from "@/lib/tiktokPixel";
 
 /**
@@ -46,6 +47,14 @@ export default function BundleCard({
       contents: [
         { content_id: bundle.id, content_name: bundle.title, quantity: 1, price: bundle.pricePkr },
       ],
+      value: bundle.pricePkr,
+      currency: "PKR",
+    });
+    trackMetaEvent("AddToCart", {
+      content_ids: [bundle.id],
+      content_name: bundle.title,
+      content_type: "product",
+      contents: [{ id: bundle.id, quantity: 1, item_price: bundle.pricePkr }],
       value: bundle.pricePkr,
       currency: "PKR",
     });

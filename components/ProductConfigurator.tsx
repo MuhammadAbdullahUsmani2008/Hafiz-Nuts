@@ -23,6 +23,7 @@ import {
   type Product,
 } from "@/lib/catalog";
 import { pushEcommerceEvent } from "@/lib/gtm";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import { trackTikTokEvent } from "@/lib/tiktokPixel";
 
 /**
@@ -111,6 +112,13 @@ export default function ProductConfigurator({
       value: product.pricePkr,
       currency: "PKR",
     });
+    trackMetaEvent("ViewContent", {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      value: product.pricePkr,
+      currency: "PKR",
+    });
     pushEcommerceEvent("view_item", {
       currency: "PKR",
       value: product.pricePkr,
@@ -125,6 +133,14 @@ export default function ProductConfigurator({
       contents: [
         { content_id: product.id, content_name: product.name, quantity, price: product.pricePkr },
       ],
+      value: product.pricePkr * quantity,
+      currency: "PKR",
+    });
+    trackMetaEvent("AddToCart", {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      contents: [{ id: product.id, quantity, item_price: product.pricePkr }],
       value: product.pricePkr * quantity,
       currency: "PKR",
     });
@@ -144,6 +160,14 @@ export default function ProductConfigurator({
       contents: [
         { content_id: product.id, content_name: product.name, quantity, price: product.pricePkr },
       ],
+      value: product.pricePkr * quantity,
+      currency: "PKR",
+    });
+    trackMetaEvent("AddToCart", {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      contents: [{ id: product.id, quantity, item_price: product.pricePkr }],
       value: product.pricePkr * quantity,
       currency: "PKR",
     });
