@@ -200,7 +200,7 @@ export function productJsonLd(product: Product, imagePath: string) {
           itemCondition: "https://schema.org/NewCondition",
           seller: { "@id": ORGANIZATION_ID },
           areaServed: "PK",
-          acceptedPaymentMethod: "Cash on Delivery",
+          acceptedPaymentMethod: ["Cash on Delivery", "EasyPaisa"],
           description: `${formatPkr(product.pricePkr)} for the ${product.size} pack`,
         },
       },

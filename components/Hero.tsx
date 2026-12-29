@@ -185,7 +185,7 @@ export default function Hero() {
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
             <Link
-              href="#why-us"
+              href="/products#honey-nut-mix"
               className="flex items-center justify-center rounded-full border-2 border-[#7A451F] bg-[#FAF6F0]/90 px-6 py-3 font-medium text-[#7A451F] backdrop-blur-sm transition-all hover:bg-[#F1E6D6] md:bg-transparent md:backdrop-blur-none md:hover:bg-[#7A451F]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A451F]"
             >
               Discover Our Mix
