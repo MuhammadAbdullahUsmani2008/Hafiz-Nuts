@@ -28,7 +28,7 @@ import { pageMetadata, productListJsonLd } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "All Products",
   description:
-    "Shop Hafiz Nuts premium honey & dry fruit mix and pure Sidr (Beri) honey in every size - from the 30g tub to the 1kg jar. 100% natural, Cash on Delivery all over Pakistan.",
+    "Shop Hafiz Nuts premium honey & dry fruit mix and pure Sidr (Beri) honey in every size - from the 100g jar to the 1kg jar. 100% natural, Cash on Delivery all over Pakistan.",
   path: "/products",
 });
 
@@ -36,7 +36,7 @@ export const metadata: Metadata = pageMetadata({
 const GROUPS: readonly { line: ProductLine; intro: string }[] = [
   {
     line: "mix",
-    intro: "Honey with hand-picked nuts and dry fruits - from a 30g taster tub to the 1kg family jar.",
+    intro: "Honey with hand-picked nuts and dry fruits - from a 100g taster jar to the 1kg family jar.",
   },
   {
     line: "honey",

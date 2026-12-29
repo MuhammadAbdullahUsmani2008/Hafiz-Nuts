@@ -33,7 +33,7 @@ import { trackTikTokEvent } from "@/lib/tiktokPixel";
  * photographs from disk at prerender time and hands the URLs down, so this
  * file never touches the filesystem.
  *
- * Every pack size is its own route (`/products/honey-nut-mix-30g`, …), so the
+ * Every pack size is its own route (`/products/honey-nut-mix-100g`, …), so the
  * size pills and the gallery thumbnails are real `<Link>`s rather than local
  * state. That keeps the URL, the price, and the document title in agreement -
  * a size change is a navigation, is shareable, and works without JavaScript.

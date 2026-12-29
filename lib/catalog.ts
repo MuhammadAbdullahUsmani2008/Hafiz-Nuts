@@ -133,20 +133,6 @@ export const SITE_URL = "https://hafiznuts.com";
 
 export const PRODUCTS: readonly Product[] = [
   {
-    id: "hn-mix-30g",
-    line: "mix",
-    name: "30g Tub",
-    slug: "honey-nut-mix-30g",
-    size: "30g",
-    pricePkr: 100,
-    image: "/30g.jpg",
-    imageCandidates: ["30g-tub", "30g"],
-    description:
-      "Single-serve tub of our premium honey & nut mix - a handy first taste or an on-the-go snack.",
-    inStock: true,
-    featured: false,
-  },
-  {
     id: "hn-mix-100g",
     line: "mix",
     name: "100g Jar",
@@ -300,18 +286,6 @@ export function productsInLine(line: ProductLine): readonly Product[] {
 }
 
 export const BUNDLES: readonly Bundle[] = [
-  {
-    id: "bundle-10x30g",
-    title: "10 × 30g Mini Pack",
-    slug: "bundle-10x30g",
-    unitCount: 10,
-    unitSize: "30g",
-    pack: "10 Packs of 30g Tubs",
-    pricePkr: 950,
-    compareAtPricePkr: 1000,
-    image: "/30g-bulk-pack.jpg",
-    imageCandidates: ["30g-bulk-pack"],
-  },
   {
     id: "bundle-6x100g",
     title: "6 × 100g Family Pack",
