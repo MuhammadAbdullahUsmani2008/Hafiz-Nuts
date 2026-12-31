@@ -2,8 +2,8 @@
  * HAFIZ NUTS - the catalog the site actually sells (server only).
  *
  * Reads products from the database so prices and stock can change without a
- * code edit. With no database (a local checkout, or while building) it falls
- * back to `lib/catalog.ts`, the same data the database is first seeded from.
+ * code edit. With no database configured (a developer's machine, or while
+ * building) it uses `lib/catalog.ts`, the data the database is seeded from.
  */
 import { cache } from "react";
 
@@ -127,12 +127,12 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     return fallback();
   }
 
-  try {
-    return fromRows(await rows<ProductRow>("SELECT * FROM products ORDER BY sort, name"));
-  } catch (error) {
-    console.error("Catalog: database unavailable", error);
-    return fallback();
-  }
+  /*
+   * A database error is deliberately not swallowed: serving the built-in list
+   * would show old prices and re-open sold-out items. Failing lets Next keep
+   * serving the last good copy of the page.
+   */
+  return fromRows(await rows<ProductRow>("SELECT * FROM products ORDER BY sort, name"));
 });
 
 export async function getCartCatalog(): Promise<CartCatalogEntry[]> {

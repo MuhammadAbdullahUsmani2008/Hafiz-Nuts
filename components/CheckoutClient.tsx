@@ -438,7 +438,7 @@ export default function CheckoutClient() {
         /* A full page load, so no tracking script is running on the private page. */
         const url = `/order/${result.token}`;
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- must reload, see above
-        setTimeout(() => window.location.assign(url), 400);
+        setTimeout(() => window.location.replace(url), 400);
         return;
       }
 

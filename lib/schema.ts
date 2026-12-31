@@ -4,7 +4,7 @@
  * `lib/catalog.ts` seeds the products table once. After that the database is
  * the source of truth for products, prices and stock.
  */
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 
 import { BUNDLES, PRODUCTS } from "@/lib/catalog";
 
@@ -125,12 +125,27 @@ const BUNDLE_UNITS: Record<string, string> = {
 export async function migrate(pool: Pool): Promise<void> {
   for (const statement of TABLES) await pool.query(statement);
 
-  const [countRows] = await pool.query("SELECT COUNT(*) AS n FROM products");
+  /* All products or none, so a half-finished seed is retried in full. */
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await seed(connection);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback().catch(() => {});
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+async function seed(connection: PoolConnection): Promise<void> {
+  const [countRows] = await connection.query("SELECT COUNT(*) AS n FROM products");
   if ((countRows as { n: number }[])[0].n > 0) return;
 
   let sort = 0;
   for (const product of PRODUCTS) {
-    await pool.query(
+    await connection.query(
       `INSERT IGNORE INTO products
         (id, kind, line, name, slug, size, price, description, image_candidates, in_stock, featured, sort)
        VALUES (?, 'jar', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -151,7 +166,7 @@ export async function migrate(pool: Pool): Promise<void> {
   }
 
   for (const bundle of BUNDLES) {
-    await pool.query(
+    await connection.query(
       `INSERT IGNORE INTO products
         (id, kind, name, slug, size, price, description, image_candidates, sort, unit_id, unit_count)
        VALUES (?, 'bundle', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
