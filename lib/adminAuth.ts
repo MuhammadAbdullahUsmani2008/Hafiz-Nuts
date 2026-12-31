@@ -55,6 +55,8 @@ function ownerPasswordMatches(password: string): boolean {
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 5;
+/* Per username, whatever address the request claims to come from. */
+const MAX_FAILURES_PER_USER = 30;
 
 export type SignInResult =
   | { ok: true; token: string }
@@ -65,19 +67,25 @@ export async function signIn(
   password: string,
   request: Request,
 ): Promise<SignInResult> {
+  const user = username.trim().toLowerCase() || "owner";
   const key = `login:${ipHash(request)}`;
+  const userKey = `login-user:${sha256(user)}`;
   const since = new Date(Date.now() - WINDOW_MS);
   const [failed] = await rows<{ hits: number }>(
     "SELECT hits FROM throttle WHERE k = ? AND window_start > ?",
     [key, since],
   );
   if (failed && failed.hits >= MAX_FAILURES) return { ok: false, reason: "locked" };
+  const [targeted] = await rows<{ hits: number }>(
+    "SELECT hits FROM throttle WHERE k = ? AND window_start > ?",
+    [userKey, since],
+  );
+  if (targeted && targeted.hits >= MAX_FAILURES_PER_USER) return { ok: false, reason: "locked" };
 
-  const user = username.trim().toLowerCase();
   let adminId: number | null = null;
   let fingerprint = "";
 
-  if (user === "" || user === "owner") {
+  if (user === "owner") {
     if (ownerPasswordMatches(password)) {
       /* Changing ADMIN_PASSWORD signs the owner out everywhere. */
       fingerprint = sha256(`owner:${process.env.ADMIN_PASSWORD}`);
@@ -94,13 +102,15 @@ export async function signIn(
   }
 
   if (!fingerprint) {
-    await run(
-      `INSERT INTO throttle (k, hits, window_start) VALUES (?, 1, ?)
-       ON DUPLICATE KEY UPDATE
-         hits = IF(window_start > ?, hits + 1, 1),
-         window_start = IF(window_start > ?, window_start, VALUES(window_start))`,
-      [key, new Date(), since, since],
-    );
+    for (const k of [key, userKey]) {
+      await run(
+        `INSERT INTO throttle (k, hits, window_start) VALUES (?, 1, ?)
+         ON DUPLICATE KEY UPDATE
+           hits = IF(window_start > ?, hits + 1, 1),
+           window_start = IF(window_start > ?, window_start, VALUES(window_start))`,
+        [k, new Date(), since, since],
+      );
+    }
     return { ok: false, reason: "wrong-password" };
   }
 
