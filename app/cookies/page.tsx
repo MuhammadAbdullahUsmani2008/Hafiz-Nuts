@@ -25,7 +25,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Cookie & Tracking Notice",
   description:
-    "HAFIZ NUTS does not use analytics, advertising cookies or tracking pixels. Your cart is saved only in your own browser.",
+    "How HAFIZ NUTS uses cookies, analytics and your browser's storage.",
   path: "/cookies",
 });
 

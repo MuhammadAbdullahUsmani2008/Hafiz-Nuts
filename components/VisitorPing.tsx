@@ -15,10 +15,12 @@ export default function VisitorPing() {
   useEffect(() => {
     if (/^\/(admin|order)(\/|$)/.test(path)) return;
 
-    let vid = localStorage.getItem(KEY);
-    if (!vid) {
-      vid = crypto.randomUUID().replace(/-/g, "");
+    let vid: string;
+    try {
+      vid = localStorage.getItem(KEY) ?? crypto.randomUUID().replace(/-/g, "");
       localStorage.setItem(KEY, vid);
+    } catch {
+      return; /* Storage blocked: this visitor is simply not counted. */
     }
     const send = () => {
       if (document.visibilityState !== "visible") return;

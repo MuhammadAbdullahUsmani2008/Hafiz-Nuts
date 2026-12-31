@@ -34,24 +34,20 @@ export const PATCH = adminRoute(async (request, admin) => {
     !description ||
     !whole(body.price, 1_000_000) ||
     body.price === 0 ||
-    !(body.stock === null || whole(body.stock, 100_000))
+    !(body.stock === undefined || body.stock === null || whole(body.stock, 100_000))
   ) {
     return Response.json({ ok: false, error: "bad-request" }, { status: 400 });
   }
 
   await run(
-    `UPDATE products SET name = ?, description = ?, price = ?, stock = ?, in_stock = ?, active = ?
+    `UPDATE products SET name = ?, description = ?, price = ?, in_stock = ?, active = ?
       WHERE id = ?`,
-    [
-      name,
-      description,
-      body.price as number,
-      body.stock as number | null,
-      body.inStock ? 1 : 0,
-      body.active ? 1 : 0,
-      body.id,
-    ],
+    [name, description, body.price as number, body.inStock ? 1 : 0, body.active ? 1 : 0, body.id],
   );
+  /* Only when changed, so saving a price can't undo sales made meanwhile. */
+  if (body.stock !== undefined) {
+    await run("UPDATE products SET stock = ? WHERE id = ?", [body.stock as number | null, body.id]);
+  }
   revalidatePath("/", "layout");
   return Response.json({ ok: true });
 });

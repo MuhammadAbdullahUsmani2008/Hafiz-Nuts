@@ -161,12 +161,8 @@ export default function PrivacyPage() {
               heading: "Cookies and tracking technologies",
               body: (
                 <p>
-                  The website does not use analytics, advertising cookies or
-                  tracking pixels. Your shopping cart is saved in your own
-                  browser&rsquo;s local storage so it is still there when you
-                  return; it is not sent to us. See our{" "}
-                  <Link href="/cookies">Cookie &amp; Tracking Notice</Link> for
-                  details.
+                  We use analytics and advertising tools from Google, Meta and
+                  TikTok, which may set cookies. See our Cookie Notice.
                 </p>
               ),
             },

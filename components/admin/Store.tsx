@@ -47,7 +47,7 @@ export function Products({ onSignedOut, canEdit }: { onSignedOut: () => void; ca
     <div className="space-y-3">
       {!canEdit ? <p className="text-sm text-[#8C5228]">Only the owner can change products.</p> : null}
       {data.products.map((row) => (
-        <ProductCard key={row.id} row={row} canEdit={canEdit} reload={reload} onSignedOut={onSignedOut} />
+        <ProductCard key={`${row.id}-${row.stock}-${row.price}`} row={row} canEdit={canEdit} reload={reload} onSignedOut={onSignedOut} />
       ))}
     </div>
   );
@@ -96,7 +96,12 @@ function ProductCard({
         name: form.name,
         description: form.description,
         price: Number(form.price),
-        stock: form.stock.trim() === "" ? null : Number(form.stock),
+        stock:
+          form.stock === (row.stock === null ? "" : String(row.stock))
+            ? undefined
+            : form.stock.trim() === ""
+              ? null
+              : Number(form.stock),
         inStock: form.inStock,
         active: form.active,
       }),
