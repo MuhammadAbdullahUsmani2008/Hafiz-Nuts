@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { ContactBlock, ContactList } from "@/components/PolicyContent";
 import PolicyPage from "@/components/PolicyPage";
