@@ -96,11 +96,13 @@ export default function BundleCard({
           Deep green reads as "deal" against the warm cream and bronze card,
           and the drop shadow keeps it legible over any photograph.
         */}
+        {savingsPkr > 0 ? (
         <span
           className={`absolute rounded-full bg-[#1B4332] font-bold tracking-wider text-white uppercase shadow-[0_2px_6px_rgba(0,0,0,0.25)] ${compactMobile ? "top-2 left-2 px-2 py-0.5 text-[10px] sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-xs" : "top-3 left-3 px-3 py-1 text-xs"}`}
         >
           Save {formatPkr(savingsPkr)}
         </span>
+        ) : null}
       </div>
 
       <div
@@ -120,9 +122,11 @@ export default function BundleCard({
           beside it in brand brown. `gap-2` keeps them from running together.
         */}
         <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-          <del className="text-[12px] font-medium text-[#717171] md:text-[14px]">
-            {formatPkr(bundle.compareAtPricePkr)}
-          </del>
+          {savingsPkr > 0 ? (
+            <del className="text-[12px] font-medium text-[#717171] md:text-[14px]">
+              {formatPkr(bundle.compareAtPricePkr)}
+            </del>
+          ) : null}
           <span
             className={`font-bold text-[#2A1810] md:text-lg ${compactMobile ? "text-sm sm:text-base" : "text-base"}`}
           >
@@ -135,10 +139,11 @@ export default function BundleCard({
           <button
             type="button"
             onClick={handleOrderBundle}
-            className={`flex w-full items-center justify-center rounded-xl bg-[#7A451F] py-2.5 text-xs ${compactMobile ? "gap-1.5 px-2 sm:gap-2 sm:px-4" : "gap-2 px-4"} font-medium text-white transition-colors hover:bg-[#603516] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A451F] md:text-sm`}
+            disabled={bundle.inStock === false}
+            className={`disabled:cursor-not-allowed disabled:bg-[#7A451F]/40 flex w-full items-center justify-center rounded-xl bg-[#7A451F] py-2.5 text-xs ${compactMobile ? "gap-1.5 px-2 sm:gap-2 sm:px-4" : "gap-2 px-4"} font-medium text-white transition-colors hover:bg-[#603516] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A451F] md:text-sm`}
           >
             <Tag className="h-4 w-4" aria-hidden />
-            Order Bundle
+            {bundle.inStock === false ? "Out of Stock" : "Order Bundle"}
           </button>
         </div>
       </div>

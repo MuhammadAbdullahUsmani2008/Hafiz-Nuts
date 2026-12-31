@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { TRACKING_ALLOWED_JS } from "@/lib/tracking";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -42,6 +43,7 @@ export default function MetaPixel() {
     <>
       <Script id="meta-pixel-base" strategy="afterInteractive">
         {`
+          if (${TRACKING_ALLOWED_JS}) {
           !(function (f, b, e, v, n, t, s) {
             if (f.fbq) return;
             n = f.fbq = function () {
@@ -71,6 +73,7 @@ export default function MetaPixel() {
             fbq("track", "PageView");
           } catch (err) {
             /* Tracking must never break the site. */
+          }
           }
         `}
       </Script>

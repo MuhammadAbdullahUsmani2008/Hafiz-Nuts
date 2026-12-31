@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 
-import { PRODUCTS, SITE_URL } from "@/lib/catalog";
+import { SITE_URL } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalogStore";
+
+export const revalidate = 3600;
 
 /**
  * HAFIZ NUTS - `/sitemap.xml`.
@@ -21,7 +24,8 @@ import { PRODUCTS, SITE_URL } from "@/lib/catalog";
  * it out keeps the route fully static and the signal honest; add it back
  * per entry once a real modification date exists.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { products } = await getCatalog();
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: "daily", priority: 1.0 },
     { url: `${SITE_URL}/products`, changeFrequency: "weekly", priority: 0.9 },
@@ -40,7 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/cookies`, changeFrequency: "monthly", priority: 0.2 },
   ];
 
-  const productRoutes: MetadataRoute.Sitemap = PRODUCTS.map((product) => ({
+  const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${SITE_URL}/products/${product.slug}`,
     changeFrequency: "weekly",
     priority: 0.8,

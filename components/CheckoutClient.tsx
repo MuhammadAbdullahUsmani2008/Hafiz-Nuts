@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  Loader2,
   MessageCircle,
-  PackageCheck,
   ShoppingBag,
   Smartphone,
   Trash2,
@@ -28,31 +29,14 @@ import { trackTikTokEvent } from "@/lib/tiktokPixel";
 /**
  * HAFIZ NUTS - checkout.
  *
- * Client component: it reads the cart, owns the form state, and builds the
- * WhatsApp order message on submit.
+ * Client component: it reads the cart, owns the form state and places the
+ * order with `POST /api/orders`. The server works out every price, saves the
+ * order and returns a private confirmation page for it.
  *
- * There is no backend and no payment gateway. The flow is deliberately
- * front-end only - collect delivery details, validate them, then open
- * `wa.me` with a pre-filled, correctly totalled order message for the brand
- * to confirm. Payment is Cash on Delivery.
+ * If the order cannot be saved, the customer is offered WhatsApp with the same
+ * order already written out, so a server problem never loses a sale.
  *
- * ## Validation approach
- *
- * Fields are validated on submit, and each field re-validates on edit once it
- * has been touched. That avoids shouting at someone for an empty form they
- * have only just opened, while still correcting them the moment they try to
- * order.
- *
- * ## Why the cart IS cleared on submit
- *
- * Opening WhatsApp does not prove anything was sent - the user can dismiss
- * the app chooser, lose signal, or close the tab. So the totals are
- * snapshotted into `receipt` state *before* `clearCart()` runs: the
- * confirmation screen keeps showing the real item count and subtotal even
- * though the cart behind it is already empty, and the customer can start over
- * without hunting for a "clear cart" control. "Open WhatsApp again" stays
- * available precisely because `window.open(..., "noopener,noreferrer")`
- * reports nothing back, so a blocked popup cannot be detected after the fact.
+ * Fields are validated on submit, and re-validate on edit after that.
  */
 
 const CITIES = [
@@ -94,7 +78,7 @@ const PAYMENT_METHODS = {
   },
   easypaisa: {
     label: "EasyPaisa / Online Mobile Transfer",
-    blurb: "Transfer in advance, send the receipt on WhatsApp",
+    blurb: "Transfer first, then enter the transaction ID",
     messageLabel: "EasyPaisa (Online Mobile Transfer)",
   },
 } as const;
@@ -108,11 +92,11 @@ type PaymentMethod = keyof typeof PAYMENT_METHODS;
 const EASYPAISA = {
   ...EASYPAISA_ACCOUNT,
   instructions:
-    "Please complete the transfer to the EasyPaisa account above and attach a screenshot of your payment receipt in WhatsApp after confirming your order.",
+    "Send the total to the EasyPaisa account above, then type the transaction ID from your receipt below. We check it before your order is sent.",
 } as const;
 
 type FormErrors = Partial<
-  Record<"name" | "phone" | "address" | "city" | "cityOther", string>
+  Record<"name" | "phone" | "email" | "address" | "city" | "cityOther" | "txnId", string>
 >;
 
 /**
@@ -222,7 +206,8 @@ function buildOrderMessage(input: {
 }
 
 export default function CheckoutClient() {
-  const { items, subtotalPkr, totalItems, clearCart } = useCart();
+  const router = useRouter();
+  const { items, subtotalPkr, clearCart } = useCart();
 
   /*
    * The flat delivery fee from the Shipping & Delivery Policy. It is shown and
@@ -287,6 +272,9 @@ export default function CheckoutClient() {
     /** Free-text city name, used only when `city` is "Other". */
     cityOther: "",
     notes: "",
+    email: "",
+    /** EasyPaisa transaction ID. */
+    txnId: "",
   });
 
   /** The city that actually goes into the message and the sheet. */
@@ -296,34 +284,20 @@ export default function CheckoutClient() {
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const addressRef = useRef<HTMLTextAreaElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const txnRef = useRef<HTMLInputElement>(null);
   const cityRef = useRef<HTMLSelectElement>(null);
   const cityOtherRef = useRef<HTMLInputElement>(null);
   /* COD first - it needs no advance action from the customer. */
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState(false);
-  const [ordered, setOrdered] = useState(false);
-
-  /*
-   * Order summary captured at submit time.
-   *
-   * The cart is cleared the moment the order goes out, so `totalItems` and
-   * `subtotalPkr` read 0 from then on. Keeping a copy here lets the thank-you
-   * screen still say what was ordered - "3 items · PKR 2,200" - instead of
-   * congratulating the customer on buying nothing.
-   *
-   * The WhatsApp URL is stored verbatim so the reopen link offers exactly the
-   * message that was built, not a bare chat with an empty thread. `window.open`
-   * cannot be used to detect a blocked popup here: passing `noopener` makes it
-   * return `null` even on success, so a "was it blocked?" check would report
-   * blocked every time. A visible link is the only reliable fallback.
-   */
-  const [receipt, setReceipt] = useState<null | {
-    itemCount: number;
-    totalPkr: number;
-    paymentMethod: PaymentMethod;
-    whatsappUrl: string;
-  }>(null);
+  const [sending, setSending] = useState(false);
+  /* Set once the order is saved, while the confirmation page loads. */
+  const [placed, setPlaced] = useState(false);
+  const [problem, setProblem] = useState<null | { message: string; whatsappUrl?: string }>(null);
+  /* One key per order, so a retry or double tap can't save it twice. */
+  const attempt = useRef({ key: "", signature: "" });
 
   const setField = (key: keyof typeof form, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -347,85 +321,17 @@ export default function CheckoutClient() {
     else if (current.city === "Other" && !current.cityOther.trim())
       next.cityOther = "Please enter your city's name.";
 
+    if (current.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(current.email.trim()))
+      next.email = "Enter a valid email address, or leave it empty.";
+    if (paymentMethod === "easypaisa" && !/^[A-Za-z0-9-]{6,40}$/.test(current.txnId.replace(/\s/g, "")))
+      next.txnId = "Enter the transaction ID from your EasyPaisa receipt.";
+
     return next;
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSubmitted(true);
-
-    const found = validate(form);
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      /*
-       * Jump to the first problem field rather than leaving the customer to
-       * find it - the error text can sit well below the fold on a phone,
-       * under a payment-method card, making the tap look like it did nothing.
-       */
-      (
-        found.name
-          ? nameRef
-          : found.phone
-            ? phoneRef
-            : found.address
-              ? addressRef
-              : found.cityOther
-                ? cityOtherRef
-                : cityRef
-      ).current?.focus();
-      return;
-    }
-
-    const message = buildOrderMessage({
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      address: form.address.trim(),
-      city: effectiveCity(form),
-      notes: form.notes,
-      paymentMethod,
-      items,
-      subtotalPkr,
-      deliveryFeePkr: DELIVERY_FEE_PKR,
-    });
-
-    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-
-    /*
-     * Contact - the site's main conversion event. Fires exactly once per
-     * click of "Confirm Order on WhatsApp", and only once validation above
-     * has already passed, so an incomplete form never reports a conversion.
-     * No personal details (name, phone, address) travel in the payload -
-     * only the order's commercial shape, which is all TikTok needs to
-     * attribute and value the conversion.
-     */
-    trackTikTokEvent("Contact", {
-      contents: items.map((item) => ({
-        content_id: item.id,
-        content_name: item.name,
-        quantity: item.quantity,
-      })),
-      value: totalPkr,
-      currency: "PKR",
-    });
-    /*
-     * Meta has no dedicated "handed off to WhatsApp" event either. "Contact"
-     * is its standard event for exactly this - a conversion-intent action
-     * that is not yet a confirmed sale - and mirrors what's sent to TikTok.
-     */
-    trackMetaEvent("Contact", {
-      content_ids: items.map((item) => item.id),
-      content_type: "product",
-      contents: items.map((item) => ({ id: item.id, quantity: item.quantity })),
-      value: totalPkr,
-      currency: "PKR",
-    });
-    /*
-     * GA4 has no "handed off to WhatsApp" event of its own, and this is not a
-     * confirmed sale - there is no payment gateway, and the brand still has
-     * to confirm the order in the chat. `generate_lead` is the closest
-     * standard event for "a qualified order request was submitted".
-     */
-    pushEcommerceEvent("generate_lead", {
+  const trackPurchase = (orderNo: string) => {
+    pushEcommerceEvent("purchase", {
+      transaction_id: orderNo,
       currency: "PKR",
       value: totalPkr,
       items: items.map((item) => ({
@@ -435,122 +341,135 @@ export default function CheckoutClient() {
         quantity: item.quantity,
       })),
     });
+    trackMetaEvent("Purchase", {
+      content_ids: items.map((item) => item.id),
+      content_type: "product",
+      contents: items.map((item) => ({ id: item.id, quantity: item.quantity })),
+      value: totalPkr,
+      currency: "PKR",
+    });
+    trackTikTokEvent("CompletePayment", {
+      contents: items.map((item) => ({ content_id: item.id, quantity: item.quantity })),
+      value: totalPkr,
+      currency: "PKR",
+    });
+  };
 
-    /*
-     * Order of operations matters. `window.open` must run synchronously here
-     * or popup blockers eat it; the snapshot is taken before `clearCart()`
-     * because clearing zeroes the values the thank-you screen reads; and
-     * `clearCart()` runs regardless of whether the popup survives, so
-     * localStorage is purged and the cart badge drops in the same tick.
-     */
-    /*
-     * Log the order in the Google Sheet. Fire-and-forget: it is not awaited,
-     * `keepalive` lets it finish even if the tab is switched to WhatsApp, and
-     * a failure is ignored on purpose - the WhatsApp message is the order, the
-     * sheet is only the brand's record of it.
-     */
-    fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      keepalive: true,
-      body: JSON.stringify({
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (sending) return;
+    setSubmitted(true);
+    setProblem(null);
+
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      /*
+       * Jump to the first problem field rather than leaving the customer to
+       * find it - the error text can sit well below the fold on a phone.
+       */
+      const fields = [
+        ["name", nameRef],
+        ["phone", phoneRef],
+        ["email", emailRef],
+        ["address", addressRef],
+        ["city", cityRef],
+        ["cityOther", cityOtherRef],
+        ["txnId", txnRef],
+      ] as const;
+      fields.find(([key]) => found[key])?.[1].current?.focus();
+      return;
+    }
+
+    const signature = JSON.stringify([form.phone, items.map((item) => [item.id, item.quantity])]);
+    if (attempt.current.signature !== signature) {
+      attempt.current = { key: crypto.randomUUID(), signature };
+    }
+
+    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+      buildOrderMessage({
         name: form.name,
         phone: form.phone,
         address: form.address,
         city: effectiveCity(form),
         notes: form.notes,
         paymentMethod,
-        /*
-         * `id` lets the API re-price every line from the catalog instead of
-         * trusting whatever `pricePkr` this browser happens to hold - the
-         * cart already re-prices itself from the catalog on every load, but
-         * this is the one value that reaches the brand's own record, so it
-         * must never take a client-supplied price on faith.
-         */
-        items: items.map(({ id, name, size, quantity, pricePkr }) => ({
-          id,
-          name,
-          size,
-          quantity,
-          pricePkr,
-        })),
+        items,
+        subtotalPkr,
+        deliveryFeePkr: DELIVERY_FEE_PKR,
       }),
-    }).catch(() => {});
-
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-
-    setReceipt({
-      itemCount: totalItems,
-      totalPkr,
-      paymentMethod,
+    )}`;
+    const offline = {
+      message: "We could not save your order just now. Please try again, or send it to us on WhatsApp.",
       whatsappUrl,
-    });
-    clearCart();
-    setOrdered(true);
+    };
+
+    setSending(true);
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idemKey: attempt.current.key,
+          name: form.name,
+          phone: form.phone,
+          email: form.email,
+          address: form.address,
+          city: effectiveCity(form),
+          notes: form.notes,
+          paymentMethod,
+          txnId: form.txnId,
+          expectedTotal: totalPkr,
+          items: items.map(({ id, quantity }) => ({ id, quantity })),
+        }),
+      });
+      const result = (await response.json()) as {
+        ok: boolean;
+        token?: string;
+        orderNo?: string;
+        error?: string;
+        detail?: string;
+      };
+
+      if (result.ok && result.token && result.orderNo) {
+        trackPurchase(result.orderNo);
+        setPlaced(true);
+        clearCart();
+        /* A full page load, so no tracking script is running on the private page. */
+        const url = `/order/${result.token}`;
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- must reload, see above
+        setTimeout(() => window.location.assign(url), 400);
+        return;
+      }
+
+      const messages: Record<string, string> = {
+        "price-changed": "A price has changed. Please check the new total and place your order again.",
+        "sold-out": `Sorry, there is not enough stock of ${result.detail}. Please change your cart.`,
+        unavailable: "An item in your cart is no longer sold. Please check your cart.",
+        "duplicate-txn": "This transaction ID was already used. Please check it and try again.",
+        "too-many": "Too many orders in a short time. Please message us on WhatsApp.",
+        invalid: "Please check your details and try again.",
+      };
+      const message = result.error ? messages[result.error] : undefined;
+      if (!message) setProblem(offline);
+      else {
+        setProblem({ message, whatsappUrl: result.error === "too-many" ? whatsappUrl : undefined });
+        /* Fetch current prices and stock. */
+        router.refresh();
+      }
+    } catch {
+      setProblem(offline);
+    }
+    setSending(false);
   };
 
-  /*
-   * Confirmation shown after the WhatsApp hand-off.
-   *
-   * This guard must come BEFORE the empty-cart check below. The cart is now
-   * emptied on submit, so `items.length === 0` is true the instant an order is
-   * placed - leaving the empty-cart branch first would greet a customer who
-   * just ordered with "Your cart is empty".
-   */
-  if (ordered && receipt) {
+  /* This must come before the empty-cart check: the cart is already cleared. */
+  if (placed) {
     return (
-      <div className="mx-auto max-w-md rounded-2xl border border-[#E8DFC8]/70 bg-white p-10 text-center shadow-sm">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366]/12 text-[#1B4332] ring-1 ring-[#25D366]/40">
-          <PackageCheck className="h-6 w-6" aria-hidden />
-        </span>
-
-        <h1 className="mt-4 font-display text-2xl font-bold text-[#2A170D]">
-          Order Sent to WhatsApp!
-        </h1>
-
-        <p className="mt-2 text-sm leading-relaxed text-[#5C4333]">
-          Please make sure to press Send in your WhatsApp chat to confirm
-          dispatch with our team.
-        </p>
-
-        <p className="mt-3 text-xs font-semibold text-[#8C5228]">
-          {receipt.itemCount} item{receipt.itemCount === 1 ? "" : "s"} ·{" "}
-          {formatPkr(receipt.totalPkr)}{" "}
-          ({PAYMENT_METHODS[receipt.paymentMethod].messageLabel})
-        </p>
-
-        {/* An EasyPaisa order is not complete until the receipt arrives. */}
-        {receipt.paymentMethod === "easypaisa" ? (
-          <p className="mt-2 text-[11px] leading-relaxed text-[#5C4333]">
-            Don&rsquo;t forget to attach your EasyPaisa payment receipt
-            screenshot in the chat.
-          </p>
-        ) : null}
-
-        <div className="mt-6 flex flex-col gap-3">
-          <Link
-            href="/"
-            className={`rounded-full bg-[#7A451F] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#603516] ${FOCUS_RING}`}
-          >
-            Back to Home
-          </Link>
-
-          {/*
-            Secondary, but load-bearing: if the popup was blocked the customer
-            is left with no order at all, so this must stay reachable. It
-            reuses the exact pre-filled URL rather than the bare number.
-          */}
-          <a
-            href={receipt.whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center justify-center gap-2 text-xs font-medium text-[#25D366] transition-opacity hover:opacity-80 ${FOCUS_RING}`}
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden />
-            Open WhatsApp again
-          </a>
-        </div>
-      </div>
+      <p role="status" className="flex items-center justify-center gap-2 py-24 text-sm text-[#5C4333]">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        Order placed. Opening your confirmation…
+      </p>
     );
   }
 
@@ -609,8 +528,7 @@ export default function CheckoutClient() {
         Checkout
       </h1>
       <p className="mt-1 text-sm text-[#5C4333]">
-        We deliver all over Pakistan via standard courier services · Confirm
-        your order on WhatsApp
+        Free delivery all over Pakistan · No account needed
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
@@ -687,6 +605,30 @@ export default function CheckoutClient() {
                     className="mt-1 text-[11px] font-medium text-[#B42318]"
                   >
                     {errors.phone}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className={LABEL} htmlFor="checkout-email">
+                  Email <span className="font-normal text-[#8C5228]">(optional, for your receipt)</span>
+                </label>
+                <input
+                  ref={emailRef}
+                  id="checkout-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={form.email}
+                  onChange={(event) => setField("email", event.target.value)}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "checkout-email-error" : undefined}
+                  className={FIELD}
+                />
+                {errors.email ? (
+                  <p id="checkout-email-error" role="alert" className="mt-1 text-[11px] font-medium text-[#B42318]">
+                    {errors.email}
                   </p>
                 ) : null}
               </div>
@@ -889,6 +831,28 @@ export default function CheckoutClient() {
                   <p className="mt-3 border-t border-[#E8DFC8] pt-3 text-[11px] leading-relaxed text-[#5C4333] md:text-xs">
                     {EASYPAISA.instructions}
                   </p>
+
+                  <label className={`${LABEL} mt-3`} htmlFor="checkout-txn">
+                    Transaction ID<span aria-hidden className="text-[#7A451F]">*</span>
+                  </label>
+                  <input
+                    ref={txnRef}
+                    id="checkout-txn"
+                    name="txnId"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={form.txnId}
+                    onChange={(event) => setField("txnId", event.target.value)}
+                    aria-invalid={Boolean(errors.txnId)}
+                    aria-describedby={errors.txnId ? "checkout-txn-error" : undefined}
+                    className={FIELD}
+                  />
+                  {errors.txnId ? (
+                    <p id="checkout-txn-error" role="alert" className="mt-1 text-[11px] font-medium text-[#B42318]">
+                      {errors.txnId}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </fieldset>
@@ -961,19 +925,35 @@ export default function CheckoutClient() {
                 business days.{" "}
                 {paymentMethod === "cod"
                   ? "Payable in cash on delivery."
-                  : "Transfer to the EasyPaisa account, then send the receipt on WhatsApp."}
+                  : "Transfer to the EasyPaisa account, then enter the transaction ID."}
               </p>
             </div>
 
-            {/* WhatsApp trigger. */}
+            {problem ? (
+              <div role="alert" className="mt-4 rounded-xl border border-[#B42318]/30 bg-[#B42318]/5 p-3 text-xs font-medium text-[#B42318]">
+                <p>{problem.message}</p>
+                {problem.whatsappUrl ? (
+                  <a
+                    href={problem.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`mt-2 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 font-bold text-[#0B2E1A] ${FOCUS_RING}`}
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden />
+                    Send order on WhatsApp
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+
             <button
               type="submit"
               form="checkout-form"
-              className={`mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-bold text-[#0B2E1A] transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+              disabled={sending}
+              className={`mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#7A451F] px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#603516] disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING}`}
             >
-              <MessageCircle className="h-5 w-5" aria-hidden />
-              Confirm Order on WhatsApp
-              <span aria-hidden>→</span>
+              {sending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+              {sending ? "Placing your order…" : "Place Order"}
             </button>
 
             <button
@@ -987,8 +967,8 @@ export default function CheckoutClient() {
 
             <p className="mt-3 text-center text-[11px] leading-relaxed text-[#5C4333]">
               {paymentMethod === "cod"
-                ? "This opens WhatsApp with your order pre-filled. Nothing is charged now - you confirm the order in the chat."
-                : "This opens WhatsApp with your order pre-filled. Please complete the EasyPaisa transfer first, then attach your receipt screenshot in the chat."}
+                ? "Nothing is charged now. We confirm your order by phone before sending it."
+                : "Your order is sent after we have checked your transfer."}
             </p>
           </div>
         </aside>

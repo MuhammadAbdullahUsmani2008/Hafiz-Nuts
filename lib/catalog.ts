@@ -70,6 +70,8 @@ export type Bundle = {
   compareAtPricePkr: number;
   image: string;
   imageCandidates: readonly string[];
+  /** False when marked sold out or there are not enough jars. */
+  inStock?: boolean;
 };
 
 /**

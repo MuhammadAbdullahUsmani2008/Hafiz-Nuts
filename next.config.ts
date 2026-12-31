@@ -46,6 +46,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
       { source: "/admin", headers: PRIVATE_HEADERS },
+      { source: "/order/:path*", headers: PRIVATE_HEADERS },
       { source: "/api/:path*", headers: PRIVATE_HEADERS },
     ];
   },

@@ -8,10 +8,6 @@ import CheckoutClient from "@/components/CheckoutClient";
  * Server component shell. Everything on this route reads the cart, so the
  * real work lives in `CheckoutClient`; this file exists to set the page
  * metadata and own the layout wrapper.
- *
- * There is no payment gateway: orders are confirmed by WhatsApp, and payment
- * is Cash on Delivery. The page's job is to collect delivery details and hand
- * the customer a pre-filled, correctly totalled message.
  */
 
 /*
@@ -23,7 +19,7 @@ import CheckoutClient from "@/components/CheckoutClient";
 export const metadata: Metadata = {
   title: "Checkout",
   description:
-    "Confirm your HAFIZ NUTS order on WhatsApp. Cash on Delivery available across Pakistan.",
+    "Place your HAFIZ NUTS order. Free delivery and Cash on Delivery across Pakistan.",
   robots: { index: false, follow: true },
 };
 

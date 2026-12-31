@@ -36,7 +36,7 @@ export default function ProductGrid({
         <ProductCard
           key={product.id}
           product={product}
-          image={resolvePublicImage(product.imageCandidates)}
+          image={resolvePublicImage(product.imageCandidates) ?? product.image}
           compactMobile={compactMobile}
         />
       ))}

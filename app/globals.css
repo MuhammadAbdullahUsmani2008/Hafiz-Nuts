@@ -25,3 +25,12 @@
     @apply bg-gold-200 text-walnut-900;
   }
 }
+
+/* Printing a packing slip from the admin: just the slip. */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+}

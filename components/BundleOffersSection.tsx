@@ -1,7 +1,7 @@
 import { Leaf } from "lucide-react";
 
 import BundleCard from "@/components/BundleCard";
-import { BUNDLES } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalogStore";
 import { resolvePublicImage } from "@/lib/resolveImage";
 
 /**
@@ -19,7 +19,9 @@ import { resolvePublicImage } from "@/lib/resolveImage";
  * body text and prices stay on Inter.
  */
 
-export default function BundleOffersSection() {
+export default async function BundleOffersSection() {
+  const { bundles } = await getCatalog();
+
   return (
     <section
       id="bundles"
@@ -45,11 +47,11 @@ export default function BundleOffersSection() {
       </div>
 
       <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3 px-4 sm:grid-cols-3 sm:gap-6 sm:px-6">
-        {BUNDLES.map((bundle) => (
+        {bundles.map((bundle) => (
           <BundleCard
             key={bundle.id}
             bundle={bundle}
-            image={resolvePublicImage(bundle.imageCandidates)}
+            image={resolvePublicImage(bundle.imageCandidates) ?? bundle.image}
           />
         ))}
       </div>

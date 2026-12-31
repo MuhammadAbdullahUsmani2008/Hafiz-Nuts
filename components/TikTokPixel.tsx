@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { TRACKING_ALLOWED_JS } from "@/lib/tracking";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -41,6 +42,7 @@ export default function TikTokPixel() {
   return (
     <Script id="tiktok-pixel-base" strategy="afterInteractive">
       {`
+          if (${TRACKING_ALLOWED_JS}) {
         (function (w, d, t) {
           w.TiktokAnalyticsObject = t;
           var ttq = w[t] = w[t] || [];
@@ -85,6 +87,7 @@ export default function TikTokPixel() {
             /* Tracking must never break the site. */
           }
         })(window, document, "ttq");
+          }
       `}
     </Script>
   );

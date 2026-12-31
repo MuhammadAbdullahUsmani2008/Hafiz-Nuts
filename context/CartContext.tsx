@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { catalogEntry } from "@/lib/catalog";
+import type { CartCatalogEntry } from "@/lib/catalogStore";
 
 /**
  * HAFIZ NUTS - cart state.
@@ -118,24 +118,6 @@ function isCartItem(value: unknown): value is CartItem {
   );
 }
 
-/**
- * Re-prices and re-labels a stored line from the current catalog, by `id`.
- *
- * `localStorage` can hold a cart from before a price change, a renamed
- * product image, or a discontinued pack - and `pricePkr`/`image` can also
- * simply be edited by hand in devtools. Trusting any of that would show (and
- * eventually order) stale or manipulated values, so every read replaces
- * name, size, price and image with the catalog's current ones and drops any
- * line whose `id` no longer exists. Only `quantity` - which the catalog
- * knows nothing about - survives from storage, clamped to a sane range.
- */
-function resolveStoredItem(item: CartItem): CartItem | null {
-  const entry = catalogEntry(item.id);
-  if (!entry) return null;
-
-  return { id: item.id, ...entry, quantity: clampQuantity(item.quantity) };
-}
-
 function readStoredItems(): readonly CartItem[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -146,8 +128,7 @@ function readStoredItems(): readonly CartItem[] {
 
     const resolved = parsed
       .filter(isCartItem)
-      .map(resolveStoredItem)
-      .filter((item): item is CartItem => item !== null);
+      .map((item) => ({ ...item, quantity: clampQuantity(item.quantity) }));
 
     return resolved.length > 0 ? resolved : EMPTY_ITEMS;
   } catch {
@@ -258,9 +239,32 @@ function clearCart() {
 /* Provider                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({
+  catalog,
+  children,
+}: {
+  /** Current names, prices and stock, from the server. */
+  catalog: readonly CartCatalogEntry[];
+  children: ReactNode;
+}) {
   const [isOpen, setIsOpen] = useState(false);
-  const cartItems = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const storedItems = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  /*
+   * `localStorage` can hold a cart from before a price change or a removed
+   * pack, or one edited by hand. Name, size, price and image always come from
+   * the current catalog; only the quantity survives from storage, and a line
+   * whose `id` is no longer sold is hidden.
+   */
+  const cartItems = useMemo(() => {
+    const byId = new Map(catalog.map((entry) => [entry.id, entry]));
+    return storedItems.flatMap((item): CartItem[] => {
+      const entry = byId.get(item.id);
+      if (!entry) return [];
+      const { id, name, size, pricePkr, image } = entry;
+      return [{ id, name, size, pricePkr, image, quantity: item.quantity }];
+    });
+  }, [catalog, storedItems]);
 
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);

@@ -36,7 +36,13 @@ export type GtmEcommerceItem = {
  */
 export function pushEcommerceEvent(
   event: string,
-  ecommerce: { currency: string; value: number; items: readonly GtmEcommerceItem[] },
+  ecommerce: {
+    currency: string;
+    value: number;
+    items: readonly GtmEcommerceItem[];
+    /** Order number, on `purchase` only. */
+    transaction_id?: string;
+  },
 ): void {
   if (!GTM_ID || typeof window === "undefined") return;
 

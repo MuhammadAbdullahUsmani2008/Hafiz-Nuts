@@ -391,16 +391,18 @@ export default function ProductConfigurator({
           <button
             type="button"
             onClick={handleAddToCart}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-full bg-[#7A451F] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#603516] ${FOCUS_RING}`}
+            disabled={!product.inStock}
+            className={`disabled:cursor-not-allowed disabled:opacity-40 flex flex-1 items-center justify-center gap-2 rounded-full bg-[#7A451F] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#603516] ${FOCUS_RING}`}
           >
             <ShoppingBag className="h-4 w-4" aria-hidden />
-            Add to Cart
+            {product.inStock ? "Add to Cart" : "Out of Stock"}
           </button>
 
           <button
             type="button"
             onClick={handleBuyNow}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-[#7A451F] px-6 py-3 text-sm font-semibold text-[#7A451F] transition-colors hover:bg-[#7A451F]/10 ${FOCUS_RING}`}
+            disabled={!product.inStock}
+            className={`disabled:cursor-not-allowed disabled:opacity-40 flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-[#7A451F] px-6 py-3 text-sm font-semibold text-[#7A451F] transition-colors hover:bg-[#7A451F]/10 ${FOCUS_RING}`}
           >
             Buy Now
           </button>

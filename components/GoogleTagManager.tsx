@@ -1,6 +1,7 @@
 import Script from "next/script";
 
 import { GTM_ID } from "@/lib/gtm";
+import { TRACKING_ALLOWED_JS } from "@/lib/tracking";
 
 /**
  * HAFIZ NUTS - Google Tag Manager.
@@ -18,7 +19,7 @@ export default function GoogleTagManager() {
   return (
     <Script id="gtm-base" strategy="afterInteractive">
       {`
-        (function (w, d, s, l, i) {
+        if (${TRACKING_ALLOWED_JS}) (function (w, d, s, l, i) {
           w[l] = w[l] || [];
           w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
           var f = d.getElementsByTagName(s)[0];

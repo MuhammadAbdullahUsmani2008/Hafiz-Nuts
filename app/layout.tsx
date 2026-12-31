@@ -10,6 +10,7 @@ import MetaPixel from "@/components/MetaPixel";
 import TikTokPixel from "@/components/TikTokPixel";
 import { CartProvider } from "@/context/CartContext";
 import { SITE_URL } from "@/lib/catalog";
+import { getCartCatalog } from "@/lib/catalogStore";
 import { DEFAULT_OG_IMAGE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
@@ -95,7 +96,12 @@ export const viewport: Viewport = {
   themeColor: "#7A451F",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/* Pages pick up price and stock changes from the database within a minute. */
+export const revalidate = 60;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const cartCatalog = await getCartCatalog();
+
   return (
     <html
       lang="en-PK"
@@ -112,7 +118,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           truth. The footer lives here rather than in the page so it renders
           on every route, current and future.
         */}
-        <CartProvider>
+        <CartProvider catalog={cartCatalog}>
           {/* Site-wide header, rendered once here so every route gets it. */}
           <Header />
           {children}

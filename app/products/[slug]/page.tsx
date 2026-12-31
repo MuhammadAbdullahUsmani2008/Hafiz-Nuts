@@ -5,7 +5,8 @@ import JsonLd from "@/components/JsonLd";
 import ProductConfigurator, {
   type PackOption,
 } from "@/components/ProductConfigurator";
-import { formatPkr, PRODUCT_LINES, PRODUCTS, productsInLine } from "@/lib/catalog";
+import { formatPkr, PRODUCT_LINES, PRODUCTS } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalogStore";
 import { resolvePublicImage } from "@/lib/resolveImage";
 import { pageMetadata, productJsonLd } from "@/lib/seo";
 
@@ -37,7 +38,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = PRODUCTS.find((entry) => entry.slug === slug);
+  const { products } = await getCatalog();
+  const product = products.find((entry) => entry.slug === slug);
 
   if (!product) return { title: "Product Not Found" };
 
@@ -61,7 +63,8 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = PRODUCTS.find((entry) => entry.slug === slug);
+  const { products } = await getCatalog();
+  const product = products.find((entry) => entry.slug === slug);
 
   if (!product) notFound();
 
@@ -72,7 +75,7 @@ export default async function ProductPage({
    * the selector + gallery. Lines never mix: a honey jar page offers only
    * honey sizes.
    */
-  const options: readonly PackOption[] = productsInLine(product.line).map((entry) => ({
+  const options: readonly PackOption[] = products.filter((entry) => entry.line === product.line).map((entry) => ({
     slug: entry.slug,
     size: entry.size,
     pricePkr: entry.pricePkr,

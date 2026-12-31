@@ -6,10 +6,9 @@ import JsonLd from "@/components/JsonLd";
 import ProductGrid from "@/components/ProductGrid";
 import {
   PRODUCT_LINES,
-  PRODUCTS,
-  productsInLine,
   type ProductLine,
 } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalogStore";
 import { pageMetadata, productListJsonLd } from "@/lib/seo";
 
 /**
@@ -51,10 +50,12 @@ const CHIP =
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C5228]";
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const { products } = await getCatalog();
+
   return (
     <main className="flex-1 bg-[#FDFBF7] px-4 py-8 md:px-8 md:py-12">
-      <JsonLd data={productListJsonLd(PRODUCTS)} />
+      <JsonLd data={productListJsonLd(products)} />
 
       {/* pt-16 clears the fixed header, which overlays the top of the viewport. */}
       <div className="mx-auto max-w-7xl pt-16 sm:px-2 md:pt-8">
@@ -116,7 +117,7 @@ export default function ProductsPage() {
             </div>
 
             <ProductGrid
-              products={productsInLine(line)}
+              products={products.filter((product) => product.line === line)}
               className="mt-6 lg:grid-cols-3"
             />
           </section>

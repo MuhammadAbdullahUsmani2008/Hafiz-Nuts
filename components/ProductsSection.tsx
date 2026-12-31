@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Leaf } from "lucide-react";
 
 import ProductGrid from "@/components/ProductGrid";
-import { PRODUCTS } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalogStore";
 
 /**
  * HAFIZ NUTS - "Our Premium Products" (homepage).
@@ -22,9 +22,10 @@ import { PRODUCTS } from "@/lib/catalog";
  * back to Inter.
  */
 
-const FEATURED = PRODUCTS.filter((product) => product.featured);
+export default async function ProductsSection() {
+  const { products } = await getCatalog();
+  const featured = products.filter((product) => product.featured);
 
-export default function ProductsSection() {
   return (
     <section id="products" className="scroll-mt-24 bg-[#FDFBF7] py-16 md:py-20">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
@@ -48,7 +49,7 @@ export default function ProductsSection() {
         </div>
 
         <ProductGrid
-          products={FEATURED}
+          products={featured}
           className="mt-10 lg:grid-cols-4"
           compactMobile
         />
