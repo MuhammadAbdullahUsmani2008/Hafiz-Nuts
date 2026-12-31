@@ -8,14 +8,14 @@ import {
   setOrderStatus,
   type OrderStatus,
 } from "@/lib/orders";
+import { isSameOrigin } from "@/lib/sameOrigin";
 
 /**
  * PATCH /api/admin/orders - change one order's status (Confirmed, Shipped...).
  * Admin cookie required (SameSite=Strict) plus a same-origin check.
  */
 export async function PATCH(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (!(await isAdminRequest(request)) || (origin && origin !== request.nextUrl.origin)) {
+  if (!(await isAdminRequest(request)) || !isSameOrigin(request)) {
     return Response.json({ ok: false, error: "unauthorized" }, { status: 401, headers: NO_STORE });
   }
 

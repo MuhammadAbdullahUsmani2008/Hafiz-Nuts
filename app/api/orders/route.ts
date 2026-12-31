@@ -1,5 +1,6 @@
 import { catalogEntry, DELIVERY_FEE_PKR } from "@/lib/catalog";
 import { ordersConfigured, saveOrder } from "@/lib/orders";
+import { isSameOrigin } from "@/lib/sameOrigin";
 
 /**
  * POST /api/orders - records a checkout in the order sheet.
@@ -33,8 +34,7 @@ function clean(value: unknown, max: number): string {
 
 export async function POST(request: Request) {
   /* Only our own site may post orders (browsers always send Origin on POST). */
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!isSameOrigin(request)) {
     return Response.json({ ok: false }, { status: 403 });
   }
 
