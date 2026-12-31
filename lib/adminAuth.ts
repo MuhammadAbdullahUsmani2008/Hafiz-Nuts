@@ -25,7 +25,7 @@ export function sha256(value: string): string {
 /** A salted hash of the visitor's address: enough to rate-limit, not to identify. */
 export function ipHash(request: Request): string {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
-  return sha256(`${process.env.DATABASE_URL ?? ""}:${ip}`);
+  return sha256(`${process.env.DATABASE_URL ?? process.env.DB_PASSWORD ?? ""}:${ip}`);
 }
 
 function derive(password: string, salt: Buffer): Promise<Buffer> {

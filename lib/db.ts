@@ -1,8 +1,8 @@
 /**
  * HAFIZ NUTS - MySQL access (Hostinger).
  *
- * One small connection pool from `DATABASE_URL`, which Hostinger adds to the
- * app when the database is connected. Tables are created and the catalog is
+ * One small connection pool, from `DATABASE_URL` or from `DB_PASSWORD` with
+ * `DB_USER`, `DB_NAME` and `DB_HOST`. Tables are created and the catalog is
  * seeded on first use, so there is no separate migration step to run.
  */
 import mysql, {
@@ -19,15 +19,24 @@ const store = globalThis as unknown as { hnPool?: Pool; hnReady?: Promise<void> 
 export type Param = string | number | boolean | Date | null | Buffer;
 
 export function dbConfigured(): boolean {
-  return Boolean(process.env.DATABASE_URL);
+  const { DATABASE_URL, DB_PASSWORD, DB_USER, DB_NAME } = process.env;
+  return Boolean(DATABASE_URL || (DB_PASSWORD && DB_USER && DB_NAME));
 }
 
 function pool(): Pool {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
+  if (!dbConfigured()) throw new Error("The database is not set up");
+  const { DATABASE_URL, DB_HOST, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
 
   store.hnPool ??= mysql.createPool({
-    uri: url,
+    /* Separate settings need no escaping of symbols in the password. */
+    ...(DATABASE_URL
+      ? { uri: DATABASE_URL }
+      : {
+          host: DB_HOST || "127.0.0.1",
+          user: DB_USER,
+          password: DB_PASSWORD,
+          database: DB_NAME,
+        }),
     connectionLimit: 5,
     connectTimeout: 5000,
     /* Every DATETIME is written and read as UTC. */
