@@ -130,11 +130,13 @@ export default function PrivacyPage() {
                     law or necessary to address fraud, security or legal claims.
                   </p>
                   <p>
-                    Orders and enquiries placed on the website are sent to us as
-                    a WhatsApp message that you send yourself. The website does
-                    not use analytics or advertising services, and we do not
-                    sell, rent or share customer personal information with third
-                    parties for marketing purposes.
+                    Orders placed on the website (your name, phone number,
+                    address and, if you give it, email) are saved in our order
+                    system so we can deliver them. Contact form enquiries are
+                    sent as a WhatsApp message that you send yourself. We use
+                    analytics and advertising services such as Google, Meta and
+                    TikTok to measure visits and purchases; see our Cookie
+                    Notice. We do not sell or rent your personal information.
                   </p>
                 </>
               ),

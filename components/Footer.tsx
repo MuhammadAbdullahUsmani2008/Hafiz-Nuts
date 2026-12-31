@@ -247,7 +247,7 @@ export default function Footer() {
                 rel="noopener noreferrer"
                 className={LINK}
               >
-                Order on WhatsApp
+                Chat on WhatsApp
               </a>
             </li>
             <li className="flex items-center gap-3">

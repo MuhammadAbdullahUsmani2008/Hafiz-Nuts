@@ -21,6 +21,9 @@ const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"] as const;
 /** Returns the public URL of the first candidate that exists, or `null`. */
 export function resolvePublicImage(candidates: readonly string[]): string | null {
   for (const base of candidates) {
+    /* A photo uploaded in the admin, served from the database. */
+    if (base.startsWith("/media/")) return base;
+
     for (const extension of IMAGE_EXTENSIONS) {
       const candidate = `${base}.${extension}`;
       if (PUBLIC_IMAGES.has(candidate)) {

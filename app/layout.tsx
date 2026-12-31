@@ -1,3 +1,4 @@
+import VisitorPing from "@/components/VisitorPing";
 import type { Metadata, Viewport } from "next";
 import { Caveat, Inter, Playfair_Display } from "next/font/google";
 import CartDrawer from "@/components/CartDrawer";
@@ -119,6 +120,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           on every route, current and future.
         */}
         <CartProvider catalog={cartCatalog}>
+          <VisitorPing />
           {/* Site-wide header, rendered once here so every route gets it. */}
           <Header />
           {children}

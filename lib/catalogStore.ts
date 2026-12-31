@@ -52,8 +52,9 @@ export type ProductRow = {
   unit_count: number | null;
 };
 
+/** A photo uploaded in the admin replaces the ones shipped with the site. */
 function candidates(row: ProductRow): string[] {
-  return row.image_candidates.split(",").filter(Boolean);
+  return row.image ? [row.image] : row.image_candidates.split(",").filter(Boolean);
 }
 
 function imageFor(row: ProductRow): string {

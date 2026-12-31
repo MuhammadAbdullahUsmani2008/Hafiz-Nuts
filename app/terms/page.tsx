@@ -110,7 +110,8 @@ export default function TermsPage() {
                 <>
                   <p>
                     Customers may place orders through the website or by
-                    phone/WhatsApp.
+                    phone/WhatsApp. A website order receives an order number and
+                    a private page showing its status.
                   </p>
                   <p>
                     Orders are manually confirmed. Submitting an order form,
@@ -150,9 +151,9 @@ export default function TermsPage() {
                       <strong className="tabular-nums">
                         {EASYPAISA_ACCOUNT.accountNumber}
                       </strong>
-                      , and send the payment receipt screenshot on WhatsApp. An
-                      EasyPaisa order is dispatched only after the receipt has
-                      been verified.
+                      , and enter the transaction ID at checkout. An EasyPaisa
+                      order is dispatched only after the transfer has been
+                      verified.
                     </li>
                   </ul>
                   <p>

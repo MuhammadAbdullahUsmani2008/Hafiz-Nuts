@@ -8,6 +8,7 @@ import {
   formatPkr,
   WHATSAPP_NUMBER,
 } from "@/lib/catalog";
+import ReorderButton from "@/components/ReorderButton";
 import { dbConfigured } from "@/lib/db";
 import { getOrderByToken } from "@/lib/orderStore";
 import {
@@ -117,6 +118,9 @@ export default async function OrderPage({
             <MessageCircle className="h-4 w-4" aria-hidden />
             Need help? WhatsApp us
           </a>
+          <ReorderButton
+            items={order.items.map((item) => ({ id: item.productId, quantity: item.quantity }))}
+          />
           <Link href="/" className="text-xs font-semibold text-[#7A451F]">
             Back to home
           </Link>

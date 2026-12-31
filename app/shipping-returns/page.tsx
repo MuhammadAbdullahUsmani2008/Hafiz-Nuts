@@ -119,8 +119,8 @@ export default function ShippingReturnsPage() {
                   </p>
                   <p>
                     <strong>EasyPaisa:</strong> transfer the confirmed total in
-                    advance and send the payment receipt on WhatsApp. EasyPaisa
-                    orders are dispatched once the receipt has been verified.
+                    advance and enter the transaction ID at checkout. EasyPaisa
+                    orders are dispatched once the transfer has been verified.
                   </p>
                 </>
               ),

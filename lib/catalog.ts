@@ -125,7 +125,7 @@ export const EASYPAISA_ACCOUNT = {
 } as const;
 
 /** Effective and last-updated date shown on every policy page. */
-export const POLICY_DATE = "October 20, 2026";
+export const POLICY_DATE = "December 31, 2026";
 
 /**
  * Canonical production origin, without a trailing slash. Used for absolute

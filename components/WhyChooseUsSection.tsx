@@ -54,7 +54,7 @@ const FEATURES: readonly Feature[] = [
   {
     icon: MessageCircle,
     title: "Convenient Ordering",
-    copy: "Place your order through our website or WhatsApp, with Cash on Delivery available for a straightforward ordering experience.",
+    copy: "Place your order on our website, with Cash on Delivery available for a straightforward ordering experience.",
   },
   {
     icon: Headphones,

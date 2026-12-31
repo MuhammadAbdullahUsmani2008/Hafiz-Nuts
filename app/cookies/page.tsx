@@ -52,10 +52,12 @@ export default function CookiesPage() {
                 <>
                   <p>The HAFIZ NUTS website:</p>
                   <ul>
-                    <li>Does not set cookies.</li>
                     <li>
-                      Does not use analytics, advertising pixels, retargeting
-                      tools or similar tracking technologies.
+                      Uses analytics and advertising tools from Google, Meta and
+                      TikTok, which may set cookies.
+                    </li>
+                    <li>
+                      Counts visitors with a random number kept in your browser.
                     </li>
                     <li>
                       Uses your browser&rsquo;s <strong>local storage</strong>{" "}
@@ -72,8 +74,8 @@ export default function CookiesPage() {
                   <p>
                     Your cart is saved in your browser&rsquo;s local storage so
                     that it is still there if you refresh the page or come back
-                    later. It stays on your device and is not sent to us; we only
-                    receive your order when you send it on WhatsApp.
+                    later. It stays on your device; we receive it only when you
+                    place your order.
                   </p>
                   <p>
                     Our website hosting provider may process basic technical
@@ -87,11 +89,11 @@ export default function CookiesPage() {
               heading: "Analytics and advertising",
               body: (
                 <p>
-                  We do not currently use analytics services, advertising
-                  pixels, retargeting tools or similar technologies. If we
-                  introduce any, this Notice will be updated to identify them,
-                  explain their purposes and describe the choices available to
-                  you.
+                  We use Google Tag Manager and Google Analytics, and may use the
+                  Meta and TikTok pixels, to measure visits and purchases and to
+                  improve our advertising. These services may set cookies. You
+                  can block or delete cookies in your browser settings, and the
+                  website and checkout will still work.
                 </p>
               ),
             },

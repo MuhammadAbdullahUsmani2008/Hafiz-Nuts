@@ -83,6 +83,24 @@ const TABLES = [
     INDEX (order_id)
   ) ${OPTIONS}`,
 
+  /* Product photos uploaded in the admin; kept here so redeploys keep them. */
+  `CREATE TABLE IF NOT EXISTS media (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id VARCHAR(64) NOT NULL,
+    data MEDIUMBLOB NOT NULL,
+    created_at DATETIME NOT NULL
+  ) ${OPTIONS}`,
+
+  /* One row per browser per day, for live visitors and daily totals. */
+  `CREATE TABLE IF NOT EXISTS visits (
+    vid CHAR(32) NOT NULL,
+    day DATE NOT NULL,
+    path VARCHAR(120) NOT NULL,
+    seen_at DATETIME NOT NULL,
+    PRIMARY KEY (vid, day),
+    INDEX (seen_at)
+  ) ${OPTIONS}`,
+
   `CREATE TABLE IF NOT EXISTS order_events (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,

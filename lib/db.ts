@@ -16,7 +16,7 @@ import { migrate } from "@/lib/schema";
 /* Kept on `globalThis` so dev hot-reloads don't open a new pool each time. */
 const store = globalThis as unknown as { hnPool?: Pool; hnReady?: Promise<void> };
 
-export type Param = string | number | boolean | Date | null;
+export type Param = string | number | boolean | Date | null | Buffer;
 
 export function dbConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL);

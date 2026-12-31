@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * HAFIZ NUTS - the admin: sign-in, Today, Orders, Payments and Staff.
+ * HAFIZ NUTS - the admin: sign-in and its sections.
  */
 import { useCallback, useEffect, useState } from "react";
 import { LogOut, RefreshCw } from "lucide-react";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/orderTypes";
 
 import OrderView from "./OrderView";
+import { Customers, Products, Reports } from "./Store";
 import {
   api,
   CARD,
@@ -35,6 +36,7 @@ type Overview = {
   salesToday: number;
   ordersToday: number;
   deliveredThisMonth: number;
+  visitorsNow: number;
   lowStock: { name: string; stock: number }[];
   queue: OrderSummary[];
 };
@@ -71,7 +73,15 @@ export default function AdminApp() {
   if (state === "checking") return <Loading />;
   if (state === "out") return <SignIn onSignedIn={check} />;
 
-  const tabs = ["Today", "Orders", "Payments", ...(admin?.role === "owner" ? ["Staff"] : [])];
+  const tabs = [
+    "Today",
+    "Orders",
+    "Payments",
+    "Customers",
+    "Products",
+    "Reports",
+    ...(admin?.role === "owner" ? ["Staff"] : []),
+  ];
   const screen: ScreenProps = { onOpen: setOpenId, onSignedOut };
 
   return (
@@ -113,6 +123,12 @@ export default function AdminApp() {
         <Orders {...screen} />
       ) : tab === "Payments" ? (
         <Payments {...screen} />
+      ) : tab === "Customers" ? (
+        <Customers onSignedOut={onSignedOut} />
+      ) : tab === "Products" ? (
+        <Products onSignedOut={onSignedOut} canEdit={admin?.role === "owner"} />
+      ) : tab === "Reports" ? (
+        <Reports onSignedOut={onSignedOut} />
       ) : (
         <Staff onSignedOut={onSignedOut} />
       )}
@@ -188,6 +204,7 @@ function Today({ onOpen, onSignedOut }: ScreenProps) {
     ["Payments", String(data.paymentsToCheck), "to check"],
     ["Sales today", formatPkr(data.salesToday), `${data.ordersToday} orders placed`],
     ["Delivered", formatPkr(data.deliveredThisMonth), "this month"],
+    ["Visitors now", String(data.visitorsNow), "on the site"],
   ];
 
   return (

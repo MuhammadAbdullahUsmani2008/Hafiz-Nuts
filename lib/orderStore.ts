@@ -355,6 +355,7 @@ export type Overview = {
   salesToday: number;
   ordersToday: number;
   deliveredThisMonth: number;
+  visitorsNow: number;
   lowStock: { name: string; stock: number }[];
   queue: OrderSummary[];
 };
@@ -393,7 +394,13 @@ export async function overview(): Promise<Overview> {
     "SELECT * FROM orders WHERE status IN ('new','confirmed','packed') ORDER BY id LIMIT 50",
   );
 
+  const [live] = await rows<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM visits WHERE seen_at >= ?",
+    [new Date(Date.now() - 70_000)],
+  );
+
   return {
+    visitorsNow: Number(live.n),
     newOrders: Number(counts.new_orders),
     paymentsToCheck: Number(counts.checking),
     salesToday: Number(today.sales),
