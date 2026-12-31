@@ -18,7 +18,9 @@ export async function GET() {
       const [row] = await rows<{ v: string }>("SELECT VERSION() AS v");
       database = `ok ${row.v}`;
     } catch (error) {
-      database = `failed ${(error as { code?: string }).code ?? ""}`;
+      /* MySQL's message names the user and host, never the password. */
+      const { code, message } = error as { code?: string; message?: string };
+      database = `failed ${code ?? ""}: ${message ?? ""}`.slice(0, 200);
     }
   }
 
