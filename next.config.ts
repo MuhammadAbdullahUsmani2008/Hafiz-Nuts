@@ -42,6 +42,17 @@ const PRIVATE_HEADERS = [
 const nextConfig: NextConfig = {
   /* Don't advertise the framework in an `X-Powered-By` header. */
   poweredByHeader: false,
+  /* One address for search engines: www goes to the bare domain. */
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host" as const, value: "www.hafiznuts.com" }],
+        destination: "https://hafiznuts.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
