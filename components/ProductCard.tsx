@@ -8,7 +8,6 @@ import { useCart } from "@/hooks/useCart";
 import {
   formatPkr,
   PLACEHOLDER_IMAGE,
-  PRODUCT_LINES,
   type Product,
 } from "@/lib/catalog";
 import { trackMetaEvent } from "@/lib/metaPixel";
@@ -76,7 +75,7 @@ export default function ProductCard({
           {image ? (
             <Image
               src={image}
-              alt={`Hafiz Nuts ${PRODUCT_LINES[product.line].name} - ${product.size}`}
+              alt={`Hafiz Nuts ${product.lineName} - ${product.size}`}
               width={320}
               height={320}
               className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"

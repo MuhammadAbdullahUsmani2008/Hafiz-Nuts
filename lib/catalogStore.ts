@@ -15,11 +15,16 @@ import {
   type ProductLine,
 } from "@/lib/catalog";
 import { dbConfigured, rows } from "@/lib/db";
+import { SEED_LINES } from "@/lib/lines";
 import { resolvePublicImage } from "@/lib/resolveImage";
+
+/** A product range: its name titles the product pages. */
+export type Line = { id: string; name: string; intro: string; anchor: string };
 
 export type Catalog = {
   products: readonly Product[];
   bundles: readonly Bundle[];
+  lines: readonly Line[];
 };
 
 /** What the cart needs to know about any sellable item. */
@@ -61,7 +66,8 @@ function imageFor(row: ProductRow): string {
   return row.image || resolvePublicImage(candidates(row)) || "/logo.png";
 }
 
-function fromRows(all: ProductRow[]): Catalog {
+function fromRows(all: ProductRow[], lines: readonly Line[]): Catalog {
+  const lineById = new Map(lines.map((line) => [line.id, line]));
   const byId = new Map(all.map((row) => [row.id, row]));
   const active = all.filter((row) => row.active);
 
@@ -70,6 +76,8 @@ function fromRows(all: ProductRow[]): Catalog {
     .map((row): Product => ({
       id: row.id,
       line: row.line as ProductLine,
+      lineName: lineById.get(row.line as string)?.name ?? row.name,
+      lineAnchor: lineById.get(row.line as string)?.anchor ?? "",
       name: row.name,
       slug: row.slug,
       size: row.size,
@@ -105,13 +113,17 @@ function fromRows(all: ProductRow[]): Catalog {
       };
     });
 
-  return { products, bundles };
+  return { products, bundles, lines };
 }
 
 /** The catalog as written in `lib/catalog.ts`, with true savings applied. */
 function fallback(): Catalog {
   return {
-    products: PRODUCTS,
+    lines: SEED_LINES,
+    products: PRODUCTS.map((product) => {
+      const line = SEED_LINES.find((entry) => entry.id === product.line)!;
+      return { ...product, lineName: line.name, lineAnchor: line.anchor };
+    }),
     bundles: BUNDLES.map((bundle) => {
       const unit = PRODUCTS.find(
         (product) => product.line === "mix" && product.size === bundle.unitSize,
@@ -133,7 +145,10 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
    * would show old prices and re-open sold-out items. Failing lets Next keep
    * serving the last good copy of the page.
    */
-  return fromRows(await rows<ProductRow>("SELECT * FROM products ORDER BY sort, name"));
+  return fromRows(
+    await rows<ProductRow>("SELECT * FROM products ORDER BY sort, name"),
+    await rows<Line>("SELECT id, name, intro, anchor FROM product_lines ORDER BY sort, name"),
+  );
 });
 
 export async function getCartCatalog(): Promise<CartCatalogEntry[]> {

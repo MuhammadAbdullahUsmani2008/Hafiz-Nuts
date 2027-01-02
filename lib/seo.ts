@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import {
   CONTACT_EMAIL,
   formatPkr,
-  PRODUCT_LINES,
   SITE_URL,
   WHATSAPP_NUMBER,
   type Product,
@@ -159,7 +158,7 @@ export function productListJsonLd(products: readonly Product[]) {
     itemListElement: products.map((product, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      name: `${PRODUCT_LINES[product.line].name} (${product.size})`,
+      name: `${product.lineName} (${product.size})`,
       url: `${SITE_URL}/products/${product.slug}`,
     })),
   };
@@ -174,7 +173,7 @@ export function productListJsonLd(products: readonly Product[]) {
  */
 export function productJsonLd(product: Product, imagePath: string) {
   const url = `${SITE_URL}/products/${product.slug}`;
-  const name = `${PRODUCT_LINES[product.line].name} (${product.size})`;
+  const name = `${product.lineName} (${product.size})`;
 
   return {
     "@context": "https://schema.org",

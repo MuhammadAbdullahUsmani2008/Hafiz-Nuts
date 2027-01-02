@@ -4,10 +4,6 @@ import { ArrowLeft, Leaf } from "lucide-react";
 
 import JsonLd from "@/components/JsonLd";
 import ProductGrid from "@/components/ProductGrid";
-import {
-  PRODUCT_LINES,
-  type ProductLine,
-} from "@/lib/catalog";
 import { getCatalog } from "@/lib/catalogStore";
 import { pageMetadata, productListJsonLd } from "@/lib/seo";
 
@@ -31,18 +27,6 @@ export const metadata: Metadata = pageMetadata({
   path: "/products",
 });
 
-/* Display order of the groups, with each one's short intro line. */
-const GROUPS: readonly { line: ProductLine; intro: string }[] = [
-  {
-    line: "mix",
-    intro: "Honey with hand-picked nuts and dry fruits - from a 100g taster jar to the 1kg family jar.",
-  },
-  {
-    line: "honey",
-    intro: "Pure, natural Sidr (Beri) honey - rich, golden, and naturally sweet.",
-  },
-];
-
 /* Pill styling shared with the pack-size selector on product pages. */
 const CHIP =
   "rounded-full border border-[#E8DFC8] bg-white px-4 py-2 text-xs font-semibold text-[#5C4333] transition-colors hover:border-[#8C5228] hover:text-[#2A170D] md:text-sm";
@@ -51,7 +35,9 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C5228]";
 
 export default async function ProductsPage() {
-  const { products } = await getCatalog();
+  const { products, lines } = await getCatalog();
+  /* A range with nothing on sale is left out. */
+  const groups = lines.filter((line) => products.some((product) => product.line === line.id));
 
   return (
     <main className="flex-1 bg-[#FDFBF7] px-4 py-8 md:px-8 md:py-12">
@@ -87,37 +73,37 @@ export default async function ProductsPage() {
 
           {/* Jump links to each group below. */}
           <nav aria-label="Product lines" className="mt-6 flex flex-wrap justify-center gap-2.5">
-            {GROUPS.map(({ line }) => (
+            {groups.map((line) => (
               <a
-                key={line}
-                href={`#${PRODUCT_LINES[line].anchor}`}
+                key={line.id}
+                href={`#${line.anchor}`}
                 className={`${CHIP} ${FOCUS_RING}`}
               >
-                {PRODUCT_LINES[line].name}
+                {line.name}
               </a>
             ))}
           </nav>
         </header>
 
-        {GROUPS.map(({ line, intro }) => (
+        {groups.map((line) => (
           <section
-            key={line}
-            id={PRODUCT_LINES[line].anchor}
-            aria-labelledby={`${line}-heading`}
+            key={line.id}
+            id={line.anchor}
+            aria-labelledby={`${line.id}-heading`}
             className="mt-14 scroll-mt-24"
           >
             <div className="border-b border-[#E8DFC8] pb-3">
               <h2
-                id={`${line}-heading`}
+                id={`${line.id}-heading`}
                 className="font-display text-2xl font-bold text-[#2A170D] md:text-3xl"
               >
-                {PRODUCT_LINES[line].name}
+                {line.name}
               </h2>
-              <p className="mt-1 text-sm text-[#5C4333]">{intro}</p>
+              <p className="mt-1 text-sm text-[#5C4333]">{line.intro}</p>
             </div>
 
             <ProductGrid
-              products={products.filter((product) => product.line === line)}
+              products={products.filter((product) => product.line === line.id)}
               className="mt-6 lg:grid-cols-3"
             />
           </section>

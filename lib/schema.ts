@@ -7,6 +7,8 @@
 import type { Pool, PoolConnection } from "mysql2/promise";
 
 import { BUNDLES, PRODUCTS } from "@/lib/catalog";
+import { SEED_LINES } from "@/lib/lines";
+import { SEED_REVIEWS } from "@/lib/reviews";
 
 const OPTIONS = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 
@@ -29,6 +31,24 @@ const TABLES = [
     sort INT NOT NULL DEFAULT 0,
     unit_id VARCHAR(64) NULL,
     unit_count INT NULL
+  ) ${OPTIONS}`,
+
+  `CREATE TABLE IF NOT EXISTS product_lines (
+    id VARCHAR(10) PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    intro VARCHAR(255) NOT NULL DEFAULT '',
+    anchor VARCHAR(90) NOT NULL,
+    sort INT NOT NULL DEFAULT 0
+  ) ${OPTIONS}`,
+
+  `CREATE TABLE IF NOT EXISTS reviews (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    quote TEXT NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    city VARCHAR(60) NOT NULL DEFAULT '',
+    rating TINYINT NOT NULL DEFAULT 5,
+    active TINYINT NOT NULL DEFAULT 1,
+    sort INT NOT NULL DEFAULT 0
   ) ${OPTIONS}`,
 
   `CREATE TABLE IF NOT EXISTS customers (
@@ -148,12 +168,33 @@ export async function migrate(pool: Pool): Promise<void> {
   try {
     await connection.beginTransaction();
     await seed(connection);
+    await seedExtras(connection);
     await connection.commit();
   } catch (error) {
     await connection.rollback().catch(() => {});
     throw error;
   } finally {
     connection.release();
+  }
+}
+
+/*
+ * Ranges and reviews came later, so they are seeded apart from the products.
+ * Fixed ids with INSERT IGNORE keep admin edits; nothing here is ever deleted,
+ * the admin only hides.
+ */
+async function seedExtras(connection: PoolConnection): Promise<void> {
+  for (const [sort, line] of SEED_LINES.entries()) {
+    await connection.query(
+      "INSERT IGNORE INTO product_lines (id, name, intro, anchor, sort) VALUES (?, ?, ?, ?, ?)",
+      [line.id, line.name, line.intro, line.anchor, sort],
+    );
+  }
+  for (const [index, review] of SEED_REVIEWS.entries()) {
+    await connection.query(
+      "INSERT IGNORE INTO reviews (id, quote, name, city, rating, sort) VALUES (?, ?, ?, ?, ?, ?)",
+      [index + 1, review.quote, review.name, review.city, review.rating, index],
+    );
   }
 }
 

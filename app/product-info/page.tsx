@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import {
   ContactList,
   lineName,
-  packSizesText,
+  ProductRange,
 } from "@/components/PolicyContent";
 import PolicyPage from "@/components/PolicyPage";
 import { pageMetadata } from "@/lib/seo";
@@ -30,9 +30,6 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function ProductInfoPage() {
-  const mixSizes = packSizesText("mix");
-  const honeySizes = packSizesText("honey");
-
   return (
     <PolicyPage
       title="Product Information & Allergen Notice"
@@ -44,15 +41,7 @@ export default function ProductInfoPage() {
               body: (
                 <>
                   <p>HAFIZ NUTS offers:</p>
-                  <ul>
-                    <li>
-                      <strong>{lineName("mix")}</strong> in {mixSizes} packs.
-                    </li>
-                    <li>
-                      <strong>{lineName("honey")}</strong> in {honeySizes}{" "}
-                      jars.
-                    </li>
-                  </ul>
+                  <ProductRange />
                   <p>
                     The selected pack size, price and other material product
                     details are shown before you confirm an order.
@@ -80,6 +69,9 @@ export default function ProductInfoPage() {
               body: (
                 <>
                   <p>
+                    Any product made with nuts contains nuts.
+                  </p>
+                  <p>
                     <strong>{lineName("mix")}: contains nuts.</strong> Please
                     check the product label for full allergen information.
                   </p>
@@ -102,10 +94,7 @@ export default function ProductInfoPage() {
               body: (
                 <p>
                   The pack selected and confirmed by the customer will be the
-                  stated size - {mixSizes.replace(" and ", " or ")} for the
-                  honey &amp; nut mix, or {honeySizes.replace(" and ", " or ")}{" "}
-                  for pure honey. The net weight is stated on the product
-                  label.
+                  stated size. The net weight is stated on the product label.
                 </p>
               ),
             },

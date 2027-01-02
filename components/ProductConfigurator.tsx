@@ -19,7 +19,6 @@ import { useCart } from "@/hooks/useCart";
 import {
   formatPkr,
   PLACEHOLDER_IMAGE,
-  PRODUCT_LINES,
   type Product,
 } from "@/lib/catalog";
 import { pushEcommerceEvent } from "@/lib/gtm";
@@ -68,8 +67,8 @@ export default function ProductConfigurator({
   options: readonly PackOption[];
 }) {
   const router = useRouter();
-  /* Display name and /products anchor of this pack's line (mix or honey). */
-  const line = PRODUCT_LINES[product.line];
+  /* Display name and /products anchor of this pack's range. */
+  const line = { name: product.lineName, anchor: product.lineAnchor };
   const { addItem, openCart, closeCart } = useCart();
 
   /*

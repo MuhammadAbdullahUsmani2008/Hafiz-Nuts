@@ -3,11 +3,14 @@
 import {
   createContext,
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 
 import type { CartCatalogEntry } from "@/lib/catalogStore";
 
@@ -265,6 +268,20 @@ export function CartProvider({
       return [{ id, name, size, pricePkr, image, quantity: item.quantity }];
     });
   }, [catalog, storedItems]);
+
+  /*
+   * A saved id this page's list doesn't know may be a product added since it
+   * loaded. Ask the server once per id; a discontinued one stays hidden.
+   */
+  const router = useRouter();
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    const known = new Set(catalog.map((entry) => entry.id));
+    const unknown = storedItems.filter((item) => !known.has(item.id) && !asked.current.has(item.id));
+    if (unknown.length === 0) return;
+    for (const item of unknown) asked.current.add(item.id);
+    router.refresh();
+  }, [catalog, storedItems, router]);
 
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);

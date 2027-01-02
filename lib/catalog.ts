@@ -31,9 +31,10 @@ export const PRODUCT_LINES = {
   },
 } as const;
 
-export type ProductLine = keyof typeof PRODUCT_LINES;
+/** A range id. The two above ship with the site; more are added in the admin. */
+export type ProductLine = string;
 
-export type Product = {
+export type SeedProduct = {
   /** Stable identifier - also the cart line-item key. */
   id: string;
   line: ProductLine;
@@ -56,6 +57,9 @@ export type Product = {
   /** Shown in the homepage grid; every product is listed on `/products`. */
   featured: boolean;
 };
+
+/** A product as the site shows it: with its range's name and page anchor. */
+export type Product = SeedProduct & { lineName: string; lineAnchor: string };
 
 export type Bundle = {
   id: string;
@@ -133,7 +137,7 @@ export const POLICY_DATE = "December 31, 2026";
  */
 export const SITE_URL = "https://hafiznuts.com";
 
-export const PRODUCTS: readonly Product[] = [
+export const PRODUCTS: readonly SeedProduct[] = [
   {
     id: "hn-mix-100g",
     line: "mix",
@@ -283,7 +287,7 @@ export const PRODUCTS: readonly Product[] = [
 ];
 
 /** One line's packs, in catalog order - for size selectors and grouped lists. */
-export function productsInLine(line: ProductLine): readonly Product[] {
+export function productsInLine(line: ProductLine): readonly SeedProduct[] {
   return PRODUCTS.filter((product) => product.line === line);
 }
 

@@ -5,7 +5,7 @@ import JsonLd from "@/components/JsonLd";
 import ProductConfigurator, {
   type PackOption,
 } from "@/components/ProductConfigurator";
-import { formatPkr, PRODUCT_LINES, PRODUCTS } from "@/lib/catalog";
+import { formatPkr, PRODUCTS } from "@/lib/catalog";
 import { getCatalog } from "@/lib/catalogStore";
 import { resolvePublicImage } from "@/lib/resolveImage";
 import { pageMetadata, productJsonLd } from "@/lib/seo";
@@ -43,7 +43,7 @@ export async function generateMetadata({
 
   if (!product) return { title: "Product Not Found" };
 
-  const lineName = PRODUCT_LINES[product.line].name;
+  const { lineName } = product;
 
   return pageMetadata({
     title: `${lineName} (${product.size})`,

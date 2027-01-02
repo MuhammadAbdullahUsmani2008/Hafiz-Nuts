@@ -21,6 +21,7 @@ import { resolvePublicImage } from "@/lib/resolveImage";
 
 export default async function BundleOffersSection() {
   const { bundles } = await getCatalog();
+  if (bundles.length === 0) return null;
 
   return (
     <section

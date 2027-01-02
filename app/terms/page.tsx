@@ -5,8 +5,7 @@ import {
   BundlePriceList,
   ContactBlock,
   ContactList,
-  lineName,
-  ProductPriceList,
+  ProductPriceLists,
 } from "@/components/PolicyContent";
 import PolicyPage from "@/components/PolicyPage";
 import { EASYPAISA_ACCOUNT } from "@/lib/catalog";
@@ -74,16 +73,7 @@ export default function TermsPage() {
               heading: "Products and prices",
               body: (
                 <>
-                  <p>
-                    HAFIZ NUTS offers <strong>{lineName("mix")}</strong> in
-                    these pack sizes:
-                  </p>
-                  <ProductPriceList line="mix" />
-                  <p>
-                    <strong>{lineName("honey")}</strong> is available in these
-                    jar sizes:
-                  </p>
-                  <ProductPriceList line="honey" />
+                  <ProductPriceLists />
                   <p>Current bundle offers are:</p>
                   <BundlePriceList />
                   <p>

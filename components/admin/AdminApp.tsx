@@ -14,7 +14,9 @@ import {
 } from "@/lib/orderTypes";
 
 import OrderView from "./OrderView";
-import { Customers, Products, Reports } from "./Store";
+import { Products, Reviews } from "./Catalog";
+import { Reports } from "./Reports";
+import { Customers } from "./Store";
 import {
   api,
   CARD,
@@ -79,6 +81,7 @@ export default function AdminApp() {
     "Payments",
     "Customers",
     "Products",
+    "Reviews",
     "Reports",
     ...(admin?.role === "owner" ? ["Staff"] : []),
   ];
@@ -127,6 +130,8 @@ export default function AdminApp() {
         <Customers onSignedOut={onSignedOut} />
       ) : tab === "Products" ? (
         <Products onSignedOut={onSignedOut} canEdit={admin?.role === "owner"} />
+      ) : tab === "Reviews" ? (
+        <Reviews onSignedOut={onSignedOut} canEdit={admin?.role === "owner"} />
       ) : tab === "Reports" ? (
         <Reports onSignedOut={onSignedOut} />
       ) : (

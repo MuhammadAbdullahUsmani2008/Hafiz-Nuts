@@ -1,6 +1,8 @@
 import { Leaf, Star } from "lucide-react";
 
 import InfiniteCarousel from "@/components/InfiniteCarousel";
+import { getReviews } from "@/lib/reviewStore";
+import { isUrdu } from "@/lib/reviews";
 
 /**
  * HAFIZ NUTS - "What Our Customers Say".
@@ -12,7 +14,7 @@ import InfiniteCarousel from "@/components/InfiniteCarousel";
  * review comes the first again, in both directions - and from `md` the chevrons
  * are real buttons that move one review per click.
  *
- * Adding a review is just appending to `REVIEWS`; the loop, arrows and phone
+ * Reviews are added and hidden in the admin; the loop, arrows and phone
  * counter adapt to however many there are.
  *
  * Avatars: no customer photography exists in `public/`, so each card falls back
@@ -20,69 +22,13 @@ import InfiniteCarousel from "@/components/InfiniteCarousel";
  * `avatar-<name>.jpg` files in later and swap the initials for `<Image>` there.
  */
 
-type Review = {
-  quote: string;
-  name: string;
-  city: string;
-  /** Initials shown on the avatar disc until real photography lands. */
-  initials: string;
-  /** Urdu (right-to-left) text: sets `dir`/`lang` on the quote. */
-  rtl?: boolean;
-};
+export default async function TestimonialsSection() {
+  const reviews = await getReviews();
+  if (reviews.length === 0) return null;
 
-/*
- * Real customer reviews, quoted exactly as sent - wording, spelling, and
- * emoji untouched. Keep it that way: only add reviews customers actually gave.
- */
-const REVIEWS: readonly Review[] = [
-  {
-    quote:
-      "Bhai…mashallah bhot hi zbardast or Allla-Quality ha…jazakAllah hiil khair🙂",
-    name: "Wajahat",
-    city: "Rahim Yar Khan",
-    initials: "W",
-  },
-  {
-    quote:
-      "Aoa\ndry fruits box bht hi yummy and healthy thy.. or honey ki quantity b kafi achi thi.. Allah pak ap k kam mn barkat dalen",
-    name: "Ayesha",
-    city: "Rahim Yar Khan",
-    initials: "A",
-  },
-  {
-    quote:
-      "Dry fruits with honey ka combo lajawab hai, freshness aur quality 10/10 hai. Healthy, tasty aur energy se bharpoor - highly recommended!",
-    name: "Zainab",
-    city: "Rahim Yar Khan",
-    initials: "Z",
-  },
-  {
-    quote:
-      "I ordered six boxes of mixed nuts - one without honey and one with honey, and I absolutely loved both! They are super crunchy, crispy, fresh, and delicious. The honey-coated nuts have such a lovely taste, while the plain ones are equally enjoyable. I really had a great time eating them! Everything was neatly packed, clean, and hygienic, which I really appreciate. Overall, I’m very happy with my order and would definitely recommend them. ❤️",
-    name: "Umme Mustafa",
-    city: "Rahim Yar Khan",
-    initials: "U",
-  },
-  {
-    quote:
-      "ڈرائی فروٹ کا معیار واقعی بہترین ہے۔ تمام آئٹمز تازہ، صاف ستھرے اور اچھی کوالٹی کے تھے۔ پیکنگ بھی بہت مناسب اور محفوظ تھی، جس کی وجہ سے پروڈکٹ بہترین حالت میں موصول ہوا۔ مجموعی طور پر معیار، ذائقہ اور سروس سے مکمل اطمینان ہوا۔ ⭐⭐⭐⭐⭐",
-    name: "Anam",
-    city: "Rahim Yar Khan",
-    initials: "A",
-    rtl: true,
-  },
-  {
-    quote:
-      "ماشاءاللہ، ڈرائی فروٹ واقعی بہت اچھے اور تازہ تھے۔ ذائقہ اتنا اچھا تھا کہ کھا کر دل خوش ہوگیا۔ ❤️ پیکنگ بھی بہت پیاری اور صاف تھی۔ اچھی کوالٹی کی چیز مناسب انداز میں ملے تو دوبارہ آرڈر کرنے کو دل کرتا ہے۔ ان شاء اللہ دوبارہ بھی ضرور آرڈر کروں گی۔ بہت شکریہ! 🌸",
-    name: "Anam",
-    city: "Rahim Yar Khan",
-    initials: "A",
-    rtl: true,
-  },
-];
-
-export default function TestimonialsSection() {
-  const items = REVIEWS.map(({ quote, name, city, initials, rtl }, index) => ({
+  const items = reviews.map(({ quote, name, city, rating }, index) => {
+    const rtl = isUrdu(quote);
+    return {
     key: `${name}-${index}`,
     node: (
       <>
@@ -90,16 +36,16 @@ export default function TestimonialsSection() {
           aria-hidden
           className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-sm font-bold text-[#5C4333]"
         >
-          {initials}
+          {name.trim().charAt(0).toUpperCase()}
         </span>
 
         <div>
           <div
             className="mb-2 flex gap-1"
             role="img"
-            aria-label="Rated 5 out of 5"
+            aria-label={`Rated ${rating} out of 5`}
           >
-            {[0, 1, 2, 3, 4].map((star) => (
+            {Array.from({ length: rating }, (_, star) => (
               <Star
                 key={star}
                 className="h-4 w-4 fill-amber-500 text-amber-500"
@@ -124,7 +70,8 @@ export default function TestimonialsSection() {
         </div>
       </>
     ),
-  }));
+    };
+  });
 
   return (
     <section
