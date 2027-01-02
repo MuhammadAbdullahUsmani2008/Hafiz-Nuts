@@ -73,6 +73,15 @@ export const GET = adminRoute(async (request) => {
   const current = await period(bucket, from, to);
   const previous = await period(bucket, addDays(from, -span), addDays(from, -1));
 
+  /* Today is unfinished: stop its line now and compare with yesterday to this hour. */
+  if (bucket === "hour" && to === today) {
+    const hours = new Date(Date.now() + 5 * 3_600_000).getUTCHours() + 1;
+    current.series = current.series.slice(0, hours);
+    const soFar = previous.series.slice(0, hours);
+    previous.sales = soFar.reduce((sum, row) => sum + row.sales, 0);
+    previous.orders = soFar.reduce((sum, row) => sum + row.orders, 0);
+  }
+
   const range = [start(from), start(addDays(to, 1))];
   const within = "created_at >= ? AND created_at < ?";
   const [totals] = await rows(
@@ -85,10 +94,10 @@ export const GET = adminRoute(async (request) => {
     range,
   );
   const products = await rows(
-    `SELECT i.name, i.size, SUM(i.quantity) AS units, SUM(i.quantity * i.unit_price) AS sales
+    `SELECT i.product_id AS id, MAX(i.name) AS name, MAX(i.size) AS size, SUM(i.quantity) AS units, SUM(i.quantity * i.unit_price) AS sales
        FROM order_items i JOIN orders o ON o.id = i.order_id
       WHERE o.created_at >= ? AND o.created_at < ? AND o.${COUNTED}
-      GROUP BY i.name, i.size ORDER BY sales DESC LIMIT 10`,
+      GROUP BY i.product_id ORDER BY sales DESC LIMIT 10`,
     range,
   );
   const cities = await rows(

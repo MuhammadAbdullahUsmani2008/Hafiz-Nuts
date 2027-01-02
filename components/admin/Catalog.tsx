@@ -76,6 +76,8 @@ function useSave(reload: () => Promise<void>, onSignedOut: () => void) {
       else if (error instanceof Error && error.message === "photo") {
         await reload();
         setMessage("Saved, but the photo did not upload. Add it again from the item below.");
+      } else if (error instanceof Error && error.message === "name-taken") {
+        setMessage("Not saved. Another product already has this name.");
       } else setMessage("Not saved. Check the values and try again.");
     }
     setBusy(false);
@@ -237,7 +239,10 @@ function NewItem({ kind, jars, lines, reload, onSignedOut }: Shared & { kind: "j
         lineId: form.lineId === NEW ? "" : form.lineId,
         newLine: form.lineId === NEW ? form.newLine : "",
         intro: form.intro,
-        name: form.name,
+        /* A jar left unnamed is called by its range and size. */
+        name:
+          form.name.trim() ||
+          `${form.lineId === NEW ? form.newLine.trim() : (lines.find((line) => line.id === form.lineId)?.name ?? "")} ${form.size.trim()}`,
         size: form.size,
         price: Number(form.price),
         stock: form.stock.trim() === "" ? null : Number(form.stock),
@@ -281,7 +286,7 @@ function NewItem({ kind, jars, lines, reload, onSignedOut }: Shared & { kind: "j
                 <Input label="One line about the range (optional)" wide value={form.intro} onChange={set("intro")} maxLength={255} />
               </>
             ) : null}
-            <Input label="Card name, e.g. 250g Jar" wide value={form.name} onChange={set("name")} maxLength={120} required />
+            <Input label="Name on the cart and orders (empty = range and size)" wide value={form.name} onChange={set("name")} maxLength={120} />
             <Input label="Price (PKR)" type="number" min={1} value={form.price} onChange={set("price")} required />
             <Input label="Stock count (empty = not counted)" type="number" min={0} value={form.stock} onChange={set("stock")} />
           </>

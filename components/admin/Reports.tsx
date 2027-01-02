@@ -18,7 +18,7 @@ type Report = {
   current: Period;
   previous: Period;
   totals: { placed: Num; delivered: Num; delivered_sales: Num; cancelled: Num; refused: Num };
-  products: { name: string; size: string; units: Num; sales: Num }[];
+  products: { id: string; name: string; size: string; units: Num; sales: Num }[];
   cities: { city: string; orders: Num; sales: Num }[];
   live: { path: string; n: Num }[];
 };
@@ -104,7 +104,8 @@ function Chart({
   const left = 38;
   const bottom = 20;
   const top = 8;
-  const count = now.length;
+  const count = labels.length;
+  const drawn = now.length;
   const max = ceiling(Math.max(...now, ...before.slice(0, count), 0));
   const x = (i: number) => (count === 1 ? left : left + (i * (width - left - 6)) / (count - 1));
   const y = (value: number) => top + (1 - value / max) * (height - top - bottom);
@@ -162,12 +163,12 @@ function Chart({
               ) : null,
             )}
             <path d={path(before)} fill="none" stroke={BEFORE} strokeWidth="2" strokeDasharray="4 4" />
-            <path d={`${path(now)}L${x(count - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill={LINE} opacity="0.1" />
+            <path d={`${path(now)}L${x(drawn - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill={LINE} opacity="0.1" />
             <path d={path(now)} fill="none" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
             {at !== null ? (
               <g>
                 <line x1={x(at)} x2={x(at)} y1={top} y2={y(0)} stroke="#C9B99B" />
-                <circle cx={x(at)} cy={y(now[at])} r="4.5" fill={LINE} stroke="#fff" strokeWidth="2" />
+                {at < drawn ? <circle cx={x(at)} cy={y(now[at])} r="4.5" fill={LINE} stroke="#fff" strokeWidth="2" /> : null}
               </g>
             ) : null}
           </svg>
@@ -177,7 +178,7 @@ function Chart({
               className="pointer-events-none absolute top-0 z-10 rounded-lg border border-[#E8DFC8] bg-white px-2.5 py-1.5 text-xs whitespace-nowrap text-[#2A170D] shadow-md"
               style={x(at) > width / 2 ? { right: width - x(at) + 8 } : { left: x(at) + 8 }}
             >
-              <p><strong>{format(now[at])}</strong> · {labels[at]}</p>
+              <p><strong>{at < drawn ? format(now[at]) : "Not yet"}</strong> · {labels[at]}</p>
               {beforeLabels[at] ? <p className="text-[#8C5228]">{format(before[at])} · {beforeLabels[at]}</p> : null}
             </div>
           ) : null}
@@ -200,7 +201,7 @@ function Change({ value }: { value: number | null }) {
 
 const change = (now: number, before: number) => (before ? ((now - before) / before) * 100 : null);
 
-function Bars({ title, rows }: { title: string; rows: { name: string; value: number; note: string }[] }) {
+function Bars({ title, rows }: { title: string; rows: { id?: string; name: string; value: number; note: string }[] }) {
   const max = Math.max(...rows.map((row) => row.value), 1);
   return (
     <div className={`${CARD} min-w-0`}>
@@ -210,7 +211,7 @@ function Bars({ title, rows }: { title: string; rows: { name: string; value: num
       ) : (
         <ul className="mt-2 space-y-2.5">
           {rows.map((row) => (
-            <li key={row.name} className="text-sm text-[#2A170D]">
+            <li key={row.id ?? row.name} className="text-sm text-[#2A170D]">
               <p className="flex justify-between gap-3">
                 <span className="min-w-0 truncate">{row.name}</span>
                 <span className="shrink-0 font-semibold">{row.note}</span>
@@ -269,13 +270,14 @@ export function Reports({ onSignedOut }: { onSignedOut: () => void }) {
 
 function Figures({ data }: { data: Report }) {
   const { current: now, previous: before, bucket, totals } = data;
+  /* Today's series stops at this hour; the axis still runs the whole day. */
   const labels = now.series.map((p) => label(bucket, p.key));
   const beforeLabels = before.series.map((p) =>
     bucket === "hour" ? `${label(bucket, p.key)}, ${day(before.from)}` : label(bucket, p.key),
   );
   const average = (sales: number, orders: number) => (orders ? Math.round(sales / orders) : 0);
   const rate = (p: Period) => (p.visitors ? (p.orders / p.visitors) * 100 : 0);
-  const line = (pick: (p: Point) => number) => ({ now: now.series.map(pick), before: before.series.map(pick), labels, beforeLabels });
+  const line = (pick: (p: Point) => number) => ({ now: now.series.map(pick), before: before.series.map(pick), labels: bucket === "hour" ? before.series.map((p) => label(bucket, p.key)) : labels, beforeLabels });
   const range = (p: Period) => (p.from === p.to ? day(p.from, true) : `${day(p.from, true)} – ${day(p.to, true)}`);
   const live = data.live.reduce((sum, row) => sum + Number(row.n), 0);
 
@@ -302,18 +304,18 @@ function Figures({ data }: { data: Report }) {
           {...line((p) => average(p.sales, p.orders))}
         />
         <Chart
-          title="Visitors"
+          title="Daily visits (one per visitor per day)"
           total={String(now.visitors)}
-          change={change(now.visitors, before.visitors)}
+          change={bucket === "hour" ? null : change(now.visitors, before.visitors)}
           format={String}
-          empty={bucket === "hour" ? "Visitors are counted per day. Pick a longer period for the graph." : undefined}
+          empty={bucket === "hour" ? "Visits are counted per day. Pick a longer period for the graph." : undefined}
           {...line((p) => p.visitors)}
         />
       </div>
 
       <div className={`${CARD} grid grid-cols-2 gap-3 text-sm text-[#2A170D] sm:grid-cols-3`}>
         {[
-          ["Conversion rate", `${rate(now).toFixed(1)}%`],
+          ["Orders per visit", `${rate(now).toFixed(1)}%`],
           ["Orders placed", Number(totals.placed)],
           ["Delivered", Number(totals.delivered)],
           ["Delivered sales", formatPkr(Number(totals.delivered_sales))],
@@ -328,7 +330,7 @@ function Figures({ data }: { data: Report }) {
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
-        <Bars title="Best sellers" rows={data.products.map((r) => ({ name: `${r.name} (${r.size})`, value: Number(r.sales), note: `${formatPkr(Number(r.sales))} · ${r.units} sold` }))} />
+        <Bars title="Best sellers" rows={data.products.map((r) => ({ id: r.id, name: `${r.name} (${r.size})`, value: Number(r.sales), note: `${formatPkr(Number(r.sales))} · ${r.units} sold` }))} />
         <Bars title="Sales by city" rows={data.cities.map((r) => ({ name: r.city, value: Number(r.sales), note: `${formatPkr(Number(r.sales))} · ${r.orders} orders` }))} />
         <Bars title="Pages being viewed now" rows={data.live.map((r) => ({ name: r.path, value: Number(r.n), note: String(r.n) }))} />
       </div>
@@ -339,7 +341,7 @@ function Figures({ data }: { data: Report }) {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="text-xs text-[#8C5228]">
-                {["Period", "Sales", "Orders", ...(bucket === "hour" ? [] : ["Visitors"])].map((head) => (
+                {["Period", "Sales", "Orders", ...(bucket === "hour" ? [] : ["Daily visits"])].map((head) => (
                   <th key={head} className="py-1 pr-3 font-semibold">{head}</th>
                 ))}
               </tr>

@@ -65,6 +65,12 @@ function read(body: Record<string, unknown>) {
   return item.name && item.description && whole(item.price, 1, 1_000_000) ? item : null;
 }
 
+/* The name is all the cart and order show, so two products can't share one. */
+async function nameTaken(tx: Tx, name: string, id = "") {
+  const found = await tx.rows("SELECT id FROM products WHERE name = ? AND id <> ?", [name, id]);
+  return found.length > 0;
+}
+
 /** A bundle is a number of one jar; its size text follows from the two. */
 async function bundleParts(tx: Tx, unitId: string, unitCount: unknown) {
   if (!whole(unitCount, 2, 100)) return null;
@@ -89,6 +95,7 @@ export const POST = adminRoute(async (request, admin) => {
   if (kind === "jar" && (!item.size || (!lineId && !newLine))) return bad();
 
   const id = await transaction(async (tx) => {
+    if (await nameTaken(tx, item.name)) return "";
     let line: string | null = null;
     let slugFrom = item.name;
     let parts = null;
@@ -137,6 +144,7 @@ export const POST = adminRoute(async (request, admin) => {
     return slug;
   });
 
+  if (id === "") return bad("name-taken");
   if (!id) return bad();
   revalidatePath("/", "layout");
   return Response.json({ ok: true, id });
@@ -177,6 +185,7 @@ export const PATCH = adminRoute(async (request, admin) => {
   const id = body.id;
 
   const saved = await transaction(async (tx) => {
+    if (await nameTaken(tx, item.name, id)) return "name-taken";
     const [row] = await tx.rows<{ kind: string; size: string }>(
       "SELECT kind, size FROM products WHERE id = ? FOR UPDATE",
       [id],
@@ -217,7 +226,7 @@ export const PATCH = adminRoute(async (request, admin) => {
     return true;
   });
 
-  if (!saved) return bad();
+  if (saved !== true) return bad(saved || undefined);
   revalidatePath("/", "layout");
   return Response.json({ ok: true });
 });
